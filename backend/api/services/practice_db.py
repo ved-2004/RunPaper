@@ -226,7 +226,8 @@ async def activity_days(user_id: str, since_days: int = 120) -> list[dict]:
         )
     try:
         resp = (
-            sb.table("practice_activity").select("day,runs,passes")
+            # "*" so this works before and after 015 adds the reviews column.
+            sb.table("practice_activity").select("*")
             .eq("user_id", user_id).gte("day", since).order("day").execute()
         )
         return resp.data or []
