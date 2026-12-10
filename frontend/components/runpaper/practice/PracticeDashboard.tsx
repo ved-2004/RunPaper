@@ -29,7 +29,7 @@ function Heatmap({ activity, today }: { activity: { day: string; runs: number; p
     c.passes >= 3 ? 4 : c.passes >= 1 ? 3 : c.runs >= 5 ? 2 : c.runs > 0 ? 1 : 0;
   const colors = ["bg-muted", "bg-green-500/25", "bg-green-500/45", "bg-green-500/70", "bg-green-600"];
   return (
-    <div className="grid grid-flow-col grid-rows-7 gap-[3px]" aria-label="Practice activity, last 16 weeks">
+    <div className="grid w-max auto-cols-max grid-flow-col grid-rows-7 gap-[3px]" aria-label="Practice activity, last 16 weeks">
       {cells.map((c) => (
         <div key={c.day} title={`${c.day}: ${c.runs} runs, ${c.passes} exercises passed`} className={cn("h-2.5 w-2.5 rounded-[2px]", colors[level(c)])} />
       ))}

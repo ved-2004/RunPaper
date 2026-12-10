@@ -225,7 +225,7 @@ export function ExerciseView({
               </Button>
             </div>
           </div>
-          <CodeEditor value={code} onChange={onChange} onRun={run} />
+          <CodeEditor key={exercise.id} value={code} onChange={onChange} onRun={run} focusText="TODO(you)" />
 
           {error && <p className="text-sm text-destructive">{error}</p>}
           {result && <ResultPanel result={result} />}

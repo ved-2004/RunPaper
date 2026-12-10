@@ -62,7 +62,7 @@ export function QuizView({
                     key={oi}
                     type="button"
                     disabled={!!results}
-                    onClick={() => setAnswers({ ...answers, [q.id]: oi })}
+                    onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oi }))}
                     className={cn(
                       "flex items-start gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors",
                       !results && (chosen ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"),

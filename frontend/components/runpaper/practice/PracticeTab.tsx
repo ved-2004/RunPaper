@@ -221,7 +221,7 @@ function PathItem({ ex, index, active, onClick }: { ex: Exercise; index: number;
       <span className="min-w-0 flex-1">
         <span className="block leading-snug">{index + 1}. {ex.title}</span>
         {p.status === "started" && p.total > 0 && (
-          <span className="text-[11px] font-normal text-muted-foreground">{p.best_passed}/{p.total} tests · {p.attempts} runs</span>
+          <span className="text-[11px] font-normal text-muted-foreground">{p.best_passed}/{p.total} tests · {p.attempts} {p.attempts === 1 ? "run" : "runs"}</span>
         )}
       </span>
     </button>
