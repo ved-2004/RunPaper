@@ -25,6 +25,7 @@ import { FlowchartTab } from "@/components/runpaper/FlowchartTab";
 import { ChatTab } from "@/components/runpaper/ChatTab";
 import { PaperPageSkeleton } from "@/components/runpaper/PaperPageSkeleton";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { AutoTour } from "@/components/onboarding/Tour";
 
 // ── Still-processing placeholder for a single tab ────────────────────────────
 
@@ -289,6 +290,7 @@ export default function PaperPage() {
               </Card>
             )}
 
+            <AutoTour id="paper" />
             <Tabs
               value={tab ?? (paper.extraction.schema_version === 2 ? "brief" : "learn")}
               onValueChange={setTab}
@@ -297,36 +299,36 @@ export default function PaperPage() {
               <div className="overflow-x-auto pb-1 -mx-3 sm:mx-0 px-3 sm:px-0">
                 <TabsList className="mb-4 w-max sm:w-auto">
                   {paper.extraction.schema_version === 2 && (
-                    <TabsTrigger value="brief" className="gap-1.5">
+                    <TabsTrigger data-tour="tab-brief" value="brief" className="gap-1.5">
                       <Sparkles className="h-3.5 w-3.5" />
                       Brief
                     </TabsTrigger>
                   )}
-                  <TabsTrigger value="practice" className="gap-1.5">
+                  <TabsTrigger data-tour="tab-practice" value="practice" className="gap-1.5">
                     <GraduationCap className="h-3.5 w-3.5" />
                     Practice
                   </TabsTrigger>
-                  <TabsTrigger value="learn" className="gap-1.5">
+                  <TabsTrigger data-tour="tab-learn" value="learn" className="gap-1.5">
                     <Workflow className="h-3.5 w-3.5" />
                     Diagram
                   </TabsTrigger>
-                  <TabsTrigger value="code" className="gap-1.5">
+                  <TabsTrigger data-tour="tab-code" value="code" className="gap-1.5">
                     <Code2 className="h-3.5 w-3.5" />
                     Code
                   </TabsTrigger>
-                  <TabsTrigger value="reproducibility" className="gap-1.5">
+                  <TabsTrigger data-tour="tab-reproducibility" value="reproducibility" className="gap-1.5">
                     <GitCompare className="h-3.5 w-3.5" />
                     Reproduce
                   </TabsTrigger>
-                  <TabsTrigger value="paper" className="gap-1.5">
+                  <TabsTrigger data-tour="tab-paper" value="paper" className="gap-1.5">
                     <FileIcon className="h-3.5 w-3.5" />
                     Paper
                   </TabsTrigger>
-                  <TabsTrigger value="extraction" className="gap-1.5">
+                  <TabsTrigger data-tour="tab-extraction" value="extraction" className="gap-1.5">
                     <FileText className="h-3.5 w-3.5" />
                     Extraction
                   </TabsTrigger>
-                  <TabsTrigger value="chat" className="gap-1.5">
+                  <TabsTrigger data-tour="tab-chat" value="chat" className="gap-1.5">
                     <MessageSquare className="h-3.5 w-3.5" />
                     Chat
                   </TabsTrigger>

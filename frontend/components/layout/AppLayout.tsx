@@ -9,6 +9,7 @@ import { TopNav } from "@/components/layout/TopNav";
 import { useAuth } from "@/contexts/AuthContext";
 import { ExplainProvider } from "@/contexts/ExplainContext";
 import { ExplainPanel } from "@/components/runpaper/ExplainPanel";
+import { TourProvider } from "@/components/onboarding/Tour";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -42,15 +43,17 @@ export default function AppLayout({ children, requiresAuth = true }: AppLayoutPr
 
   return (
     <ExplainProvider>
-      <SidebarProvider defaultOpen={false}>
-        <div className="min-h-screen flex w-full">
-          <AppSidebar />
-          <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
-            <TopNav />
-            <main className="flex-1 overflow-auto">{children}</main>
+      <TourProvider>
+        <SidebarProvider defaultOpen={false}>
+          <div className="min-h-screen flex w-full">
+            <AppSidebar />
+            <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+              <TopNav />
+              <main className="flex-1 overflow-auto">{children}</main>
+            </div>
           </div>
-        </div>
-      </SidebarProvider>
+        </SidebarProvider>
+      </TourProvider>
       {/* Floating explain panel — rendered in a portal, always above everything */}
       <ExplainPanel />
     </ExplainProvider>

@@ -146,7 +146,7 @@ export function ExerciseView({
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         {/* Left: task */}
-        <div className="space-y-4 min-w-0">
+        <div className="space-y-4 min-w-0" data-tour="practice-task">
           {exercise.brief_md && <MiniMarkdown text={exercise.brief_md} />}
 
           {exercise.equation_latex && (
@@ -189,7 +189,7 @@ export function ExerciseView({
 
           {/* Hints */}
           {!passed && (exercise.hints.length > 0 || exercise.pitfalls.length > 0) && (
-            <div className="space-y-2 rounded-lg border border-dashed border-border p-3">
+            <div className="space-y-2 rounded-lg border border-dashed border-border p-3" data-tour="practice-help">
               {exercise.hints.slice(0, hintsShown).map((h, i) => (
                 <p key={i} className="text-sm"><span className="font-medium">Hint {i + 1}.</span> {h}</p>
               ))}
@@ -225,7 +225,9 @@ export function ExerciseView({
               </Button>
             </div>
           </div>
-          <CodeEditor key={exercise.id} value={code} onChange={onChange} onRun={run} focusText="TODO(you)" />
+          <div data-tour="practice-editor">
+            <CodeEditor key={exercise.id} value={code} onChange={onChange} onRun={run} focusText="TODO(you)" />
+          </div>
 
           {error && <p className="text-sm text-destructive">{error}</p>}
           {result && <ResultPanel result={result} />}

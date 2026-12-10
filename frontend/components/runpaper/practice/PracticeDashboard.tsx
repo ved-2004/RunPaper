@@ -10,6 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { getMyPractice, getReview } from "@/lib/practiceApi";
 import { importFromArxiv, InsufficientCreditsError } from "@/lib/paperApi";
 import { CLASSICS } from "@/lib/classics";
+import { AutoTour } from "@/components/onboarding/Tour";
 import { cn } from "@/lib/utils";
 
 const WEEKS = 16;
@@ -62,7 +63,8 @@ export function PracticeDashboard() {
 
   return (
     <div className="space-y-4">
-      <Card>
+      <AutoTour id="dashboard" />
+      <Card data-tour="progress">
         <CardContent className="grid gap-5 p-4 sm:grid-cols-[auto_1fr] sm:p-5">
           <div className="flex gap-6 sm:flex-col sm:gap-3">
             <Stat icon={<Flame className={cn("h-4 w-4", data?.active_today ? "text-orange-500" : "text-muted-foreground")} />} value={data?.streak ?? 0} label="day streak" />
@@ -92,7 +94,7 @@ export function PracticeDashboard() {
         </CardContent>
       </Card>
 
-      <div>
+      <div data-tour="classics">
         <div className="mb-2 flex items-baseline justify-between">
           <h2 className="text-sm font-semibold">Implement a classic</h2>
           <span className="text-xs text-muted-foreground">roughly in learning order</span>

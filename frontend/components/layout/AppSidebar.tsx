@@ -1,6 +1,6 @@
 "use client";
 
-import { Settings, Upload, FileText, Cpu, LogOut, MessageSquarePlus } from "lucide-react";
+import { Settings, Upload, FileText, Cpu, LogOut, MessageSquarePlus, Brain } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
@@ -13,26 +13,28 @@ import {
 import { cn } from "@/lib/utils";
 
 const papersNav = [
-  { title: "Upload Paper", url: "/upload", icon: Upload },
-  { title: "My Papers", url: "/dashboard", icon: FileText },
+  { title: "Practice", url: "/dashboard", icon: FileText, tour: "nav-practice" },
+  { title: "Daily review", url: "/review", icon: Brain, tour: "nav-review" },
+  { title: "Upload Paper", url: "/upload", icon: Upload, tour: "nav-upload" },
 ];
 
 const systemNav = [
-  { title: "Settings", url: "/settings", icon: Settings },
-  { title: "Get More Credits", url: "/feedback", icon: MessageSquarePlus },
+  { title: "Settings", url: "/settings", icon: Settings, tour: undefined },
+  { title: "Get More Credits", url: "/feedback", icon: MessageSquarePlus, tour: undefined },
 ];
 
-function NavItem({ url, title, icon: Icon }: { url: string; title: string; icon: React.ElementType }) {
+function NavItem({ url, title, icon: Icon, tour }: { url: string; title: string; icon: React.ElementType; tour?: string }) {
   const pathname = usePathname();
   const isActive = pathname === url || (url !== "/" && pathname.startsWith(url));
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild>
+      <SidebarMenuButton asChild tooltip={title}>
         <Link
           href={url}
+          data-tour={tour}
           className={cn(
-            "hover:bg-sidebar-accent/80",
+            "transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             isActive && "bg-sidebar-accent text-sidebar-accent-foreground font-medium",
           )}
         >
@@ -57,15 +59,16 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="p-4">
-        <Link href="/" className="flex items-center gap-2.5 px-1">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+      <SidebarHeader className={cn("p-4", collapsed && "px-2 py-3")}>
+        <Link href="/" title="RunPaper home" className={cn("flex items-center gap-2.5 rounded-lg px-1 transition-opacity hover:opacity-85", collapsed && "justify-center px-0")}>
+          {/* Fixed square: never stretched by the 48px collapsed rail. */}
+          <div className="flex aspect-square h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary shadow-sm">
             <Cpu className="h-4 w-4 text-primary-foreground" />
           </div>
           {!collapsed && (
-            <div className="flex flex-col">
+            <div className="flex min-w-0 flex-col">
               <span className="text-sm font-semibold tracking-tight text-foreground">RunPaper</span>
-              <span className="text-[10px] text-muted-foreground">From paper to PyTorch</span>
+              <span className="truncate text-[10px] text-muted-foreground">Learn ML by implementing papers</span>
             </div>
           )}
         </Link>
@@ -73,7 +76,7 @@ export function AppSidebar() {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Papers</SidebarGroupLabel>
+          <SidebarGroupLabel>Learn</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {papersNav.map((item) => <NavItem key={item.url} {...item} />)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Moon, Sun, Coins } from "lucide-react";
+import { CircleHelp, Moon, Sun, Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
@@ -11,11 +11,14 @@ import {
 } from "@/components/ui/breadcrumb";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTour } from "@/components/onboarding/Tour";
 
 const routeNames: Record<string, string> = {
-  "/dashboard": "My Papers",
+  "/dashboard": "Practice",
+  "/review": "Daily review",
   "/upload": "Upload Paper",
   "/settings": "Settings",
+  "/feedback": "Get more credits",
 };
 
 export function TopNav() {
@@ -23,13 +26,14 @@ export function TopNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useAuth();
+  const tour = useTour();
   const currentRoute =
     routeNames[pathname] ||
     (pathname.startsWith("/papers/") ? "Paper Results" : "Dashboard");
 
   return (
     <header className="flex h-14 items-center gap-3 border-b border-border bg-card/50 px-4">
-      <SidebarTrigger className="h-8 w-8" />
+      <SidebarTrigger className="h-8 w-8" title="Toggle sidebar" />
       <Separator orientation="vertical" className="h-5" />
 
       <Breadcrumb>
@@ -52,8 +56,8 @@ export function TopNav() {
       {user && (
         <button
           onClick={() => router.push("/feedback")}
-          title="Click to get more credits"
-          className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
+          title="Get more credits"
+          className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-accent hover:text-accent-foreground"
         >
           <Coins className="h-3.5 w-3.5 text-primary" />
           <span>{user.credits ?? 0}</span>
@@ -65,16 +69,27 @@ export function TopNav() {
         variant="ghost"
         size="icon"
         className="h-8 w-8"
+        title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+        aria-label="Toggle theme"
         onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
       >
         <Sun className="h-4 w-4 rotate-0 scale-100 transition-transform dark:-rotate-90 dark:scale-0" />
         <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-transform dark:rotate-0 dark:scale-100" />
       </Button>
 
-      <Button variant="ghost" size="icon" className="hidden sm:flex h-8 w-8 relative">
-        <Bell className="h-4 w-4" />
-        <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary" />
-      </Button>
+      {tour.current && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          data-tour="tour-help"
+          title="Show me around this page"
+          aria-label="Show me around this page"
+          onClick={() => tour.current && tour.start(tour.current)}
+        >
+          <CircleHelp className="h-4 w-4" />
+        </Button>
+      )}
 
     </header>
   );
