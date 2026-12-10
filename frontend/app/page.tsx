@@ -82,7 +82,7 @@ export default function LandingPage() {
         {/* Badge */}
         <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/50 px-3 py-1 text-xs font-medium text-muted-foreground mb-6">
           <Zap className="h-3 w-3 text-primary" />
-          From paper to runnable code in 60–120 seconds
+          From paper to code that has actually run, in about 3 minutes
         </div>
 
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.1] mb-5">
@@ -130,7 +130,7 @@ export default function LandingPage() {
           </p>
           <div className="grid sm:grid-cols-1 gap-5 max-w-lg mx-auto">
             <Step n={1} title="Upload any ML paper PDF" description="arXiv papers, conference submissions, preprints — anything with text." />
-            <Step n={2} title="AI extracts & generates" description="Parallel pipeline: structure extraction, code scaffold, reproducibility audit, architecture flowchart, notebook, and code sanity checks. Typically under 2 minutes." />
+            <Step n={2} title="AI extracts & generates" description="The whole paper is read, appendices and figures included. Every value comes with its page and exact quote. Then the code is written and executed in a sandbox, and fixed until its tests pass." />
             <Step n={3} title="Explore, learn, and run" description="Interactive diagram, navigable code, PDF side-by-side, and a chat assistant — all grounded in your specific paper." />
           </div>
         </div>
@@ -152,8 +152,8 @@ export default function LandingPage() {
             />
             <FeatureCard
               icon={Code2}
-              title="Code — Runnable scaffold"
-              description="model.py, train.py, config.yaml, requirements.txt — all generated from the paper. # TODO markers flag what the paper leaves ambiguous."
+              title="Code — executed, not just generated"
+              description="model.py, train.py, config.yaml and a smoke test with paper-specific checks, run in a sandbox before you see it. # ASSUMPTION marks what the paper leaves out."
               accent="bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
             />
             <FeatureCard
