@@ -73,3 +73,14 @@ backend/api/tests/
 # ── Logs ──────────────────────────────────────────────────
 *.log
 logs/
+
+# ── Coding-agent instruction files (local only, never pushed) ──
+CLAUDE.md
+CLAUDE.local.md
+**/CLAUDE.md
+AGENTS.md
+**/AGENTS.md
+GEMINI.md
+.cursorrules
+.cursor/
+.github/copilot-instructions.md
