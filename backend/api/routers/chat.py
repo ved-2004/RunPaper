@@ -40,11 +40,17 @@ class CodeRef(BaseModel):
     description: str
 
 
+class Citation(BaseModel):
+    page: Optional[int] = None
+    quote: Optional[str] = None
+
+
 class ChatResponse(BaseModel):
     answer: str
     code_refs: list[CodeRef] = Field(default_factory=list)
     flowchart_refs: list[str] = Field(default_factory=list)
     follow_up: Optional[str] = None
+    citations: list[Citation] = Field(default_factory=list)
 
 
 class ExplainRequest(BaseModel):
@@ -110,11 +116,22 @@ async def chat(
         extraction=extraction,
         code_scaffold=code_scaffold,
         flowchart=flowchart,
+        analysis_id=row.get("analysis_id"),
     )
+
+    citations = []
+    for c in result.get("citations", []) or []:
+        if isinstance(c, dict):
+            try:
+                citations.append(Citation(page=int(c["page"]) if c.get("page") is not None else None,
+                                          quote=str(c.get("quote") or "")[:500] or None))
+            except (TypeError, ValueError):
+                continue
 
     return ChatResponse(
         answer=result.get("answer", ""),
         code_refs=[CodeRef(**r) for r in result.get("code_refs", []) if isinstance(r, dict)],
         flowchart_refs=result.get("flowchart_refs", []),
         follow_up=result.get("follow_up"),
+        citations=citations,
     )

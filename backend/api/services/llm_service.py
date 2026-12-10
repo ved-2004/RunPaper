@@ -25,9 +25,10 @@ logger = logging.getLogger(__name__)
 _LLM_SERVICE_URL = os.getenv("LLM_SERVICE_URL", "http://localhost:8001")
 _LLM_SERVICE_KEY = os.getenv("LLM_SERVICE_KEY", "")
 
-# /analyze holds the internal request open while the pipeline runs. The public
-# upload endpoint still returns immediately because this call is a backend task.
-_TRIGGER_TIMEOUT = 450
+# /analyze holds the internal request open while the pipeline runs (read +
+# code generation with sandbox repairs + diagram; the LLM service caps it at
+# 840 s). Must exceed that cap or the backend marks live jobs as failed.
+_TRIGGER_TIMEOUT = 900
 # /chat is a synchronous LLM call — needs more time
 _CHAT_TIMEOUT = 120
 
@@ -172,6 +173,7 @@ async def chat(
     extraction: dict,
     code_scaffold: dict,
     flowchart: Optional[dict],
+    analysis_id: Optional[str] = None,
 ) -> dict:
     """
     Proxy a live chat turn to the LLM service.
@@ -190,6 +192,7 @@ async def chat(
                     "extraction":   extraction,
                     "code_scaffold": code_scaffold,
                     "flowchart":    flowchart,
+                    "analysis_id":  analysis_id,
                 },
             )
             resp.raise_for_status()
