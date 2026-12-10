@@ -10,6 +10,8 @@ POST /api/papers/{paper_id}/practice/quiz                grade the understanding
 GET  /api/papers/{paper_id}/practice/export              portfolio repo (.zip)
 GET  /api/practice/me                                    streak, activity, papers in progress
 
+Daily review and share links live in routers/review.py.
+
 What the browser never receives before it is earned: reference solutions
 (until the exercise passes or the learner chooses to reveal it), test code
 (test descriptions are shown instead) and quiz answers (until submitted).
@@ -30,7 +32,7 @@ from pydantic import BaseModel, Field
 
 from api.models.user import User
 from api.routers.auth import get_current_user
-from api.services import llm_service, papers_db, practice_db
+from api.services import llm_service, papers_db, practice_db, review_db
 
 logger = logging.getLogger(__name__)
 
@@ -284,6 +286,10 @@ async def grade_quiz(paper_id: str, req: QuizRequest, user: User = Depends(get_c
         })
     correct = sum(1 for g in graded if g["correct"])
     await practice_db.save_quiz(user.id, row["analysis_id"], correct, len(graded))
+    # Every question joins the daily review deck: missed ones come back tomorrow.
+    await review_db.seed_from_quiz(
+        user.id, row["analysis_id"], [(g["id"], g["correct"]) for g in graded if g["chosen"] is not None],
+    )
     return {"correct": correct, "total": len(graded), "results": graded}
 
 
@@ -403,7 +409,7 @@ async def export_portfolio(paper_id: str, user: User = Depends(get_current_user)
 @router.get("/api/practice/me")
 async def my_practice(user: User = Depends(get_current_user)) -> dict:
     days = await practice_db.activity_days(user.id)
-    active = {datetime.fromisoformat(str(d["day"])).date() for d in days if d.get("runs")}
+    active = {datetime.fromisoformat(str(d["day"])).date() for d in days if d.get("runs") or d.get("reviews")}
     today = datetime.now(timezone.utc).date()
     rows = await practice_db.all_progress(user.id)
     papers = {p["analysis_id"]: p for p in await papers_db.list_user_papers(user.id) if p.get("analysis_id")}
@@ -431,6 +437,9 @@ async def my_practice(user: User = Depends(get_current_user)) -> dict:
         "active_today": today in active,
         "exercises_passed": sum(1 for r in rows if r.get("status") == "passed" and r.get("exercise_id") != "quiz"),
         "runs": sum(int(d.get("runs") or 0) for d in days),
-        "activity": [{"day": str(d["day"]), "runs": d.get("runs", 0), "passes": d.get("passes", 0)} for d in days],
+        "activity": [
+            {"day": str(d["day"]), "runs": d.get("runs", 0), "passes": d.get("passes", 0), "reviews": d.get("reviews", 0)}
+            for d in days
+        ],
         "papers": in_progress[:20],
     }

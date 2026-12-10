@@ -4,34 +4,36 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Flame, GraduationCap, Loader2, Trophy } from "lucide-react";
+import { ArrowRight, Brain, Flame, GraduationCap, Loader2, Trophy } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { getMyPractice } from "@/lib/practiceApi";
+import { getMyPractice, getReview } from "@/lib/practiceApi";
 import { importFromArxiv, InsufficientCreditsError } from "@/lib/paperApi";
 import { CLASSICS } from "@/lib/classics";
 import { cn } from "@/lib/utils";
 
 const WEEKS = 16;
 
-function Heatmap({ activity, today }: { activity: { day: string; runs: number; passes: number }[]; today?: string }) {
+type Day = { day: string; runs: number; passes: number; reviews?: number };
+
+function Heatmap({ activity, today }: { activity: Day[]; today?: string }) {
   const byDay = new Map(activity.map((a) => [a.day, a]));
   // The server's "today" anchors the grid (no clock reads during render).
   const end = new Date((today ?? activity[activity.length - 1]?.day ?? "2026-01-01") + "T00:00:00Z");
-  const cells: { day: string; runs: number; passes: number }[] = [];
+  const cells: Day[] = [];
   for (let i = WEEKS * 7 - 1; i >= 0; i--) {
     const d = new Date(end);
     d.setUTCDate(end.getUTCDate() - i);
     const key = d.toISOString().slice(0, 10);
     cells.push(byDay.get(key) ?? { day: key, runs: 0, passes: 0 });
   }
-  const level = (c: { runs: number; passes: number }) =>
-    c.passes >= 3 ? 4 : c.passes >= 1 ? 3 : c.runs >= 5 ? 2 : c.runs > 0 ? 1 : 0;
+  const level = (c: Day) =>
+    c.passes >= 3 ? 4 : c.passes >= 1 ? 3 : c.runs >= 5 ? 2 : c.runs > 0 || (c.reviews ?? 0) > 0 ? 1 : 0;
   const colors = ["bg-muted", "bg-green-500/25", "bg-green-500/45", "bg-green-500/70", "bg-green-600"];
   return (
     <div className="grid w-max auto-cols-max grid-flow-col grid-rows-7 gap-[3px]" aria-label="Practice activity, last 16 weeks">
       {cells.map((c) => (
-        <div key={c.day} title={`${c.day}: ${c.runs} runs, ${c.passes} exercises passed`} className={cn("h-2.5 w-2.5 rounded-[2px]", colors[level(c)])} />
+        <div key={c.day} title={`${c.day}: ${c.runs} runs, ${c.passes} exercises passed${c.reviews ? `, ${c.reviews} reviews` : ""}`} className={cn("h-2.5 w-2.5 rounded-[2px]", colors[level(c)])} />
       ))}
     </div>
   );
@@ -39,6 +41,7 @@ function Heatmap({ activity, today }: { activity: { day: string; runs: number; p
 
 export function PracticeDashboard() {
   const { data } = useQuery({ queryKey: ["practice-me"], queryFn: getMyPractice, retry: false });
+  const { data: review } = useQuery({ queryKey: ["review-summary"], queryFn: getReview, retry: false });
   const router = useRouter();
   const [importing, setImporting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +70,7 @@ export function PracticeDashboard() {
           </div>
           <div className="min-w-0 space-y-3">
             <div className="overflow-x-auto"><Heatmap activity={data?.activity ?? []} today={data?.today} /></div>
+            {review && review.deck_size > 0 && <ReviewRow due={review.items.length} reviewedToday={review.reviewed_today} />}
             {continuing ? (
               <Link href={`/papers/${continuing.paper_id}?tab=practice`} className="flex items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50">
                 <GraduationCap className="h-5 w-5 shrink-0 text-primary" />
@@ -124,5 +128,26 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: number; la
       <div className="flex items-center gap-1.5">{icon}<span className="text-2xl font-bold tabular-nums">{value}</span></div>
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>
+  );
+}
+
+function ReviewRow({ due, reviewedToday }: { due: number; reviewedToday: number }) {
+  if (due === 0) {
+    return (
+      <div className="flex items-center gap-3 rounded-lg border border-border p-3 text-sm text-muted-foreground">
+        <Brain className="h-5 w-5 shrink-0 text-violet-500" />
+        {reviewedToday > 0 ? `Daily review done: ${reviewedToday} questions today.` : "No review questions due today."}
+      </div>
+    );
+  }
+  return (
+    <Link href="/review" className="flex items-center gap-3 rounded-lg border border-violet-500/30 bg-violet-500/5 p-3 hover:bg-violet-500/10">
+      <Brain className="h-5 w-5 shrink-0 text-violet-500" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">Daily review: {due} {due === 1 ? "question" : "questions"} due</p>
+        <p className="text-xs text-muted-foreground">About {Math.max(1, Math.round(due * 0.5))} min. Keeps your streak.</p>
+      </div>
+      <ArrowRight className="h-4 w-4 text-muted-foreground" />
+    </Link>
   );
 }
