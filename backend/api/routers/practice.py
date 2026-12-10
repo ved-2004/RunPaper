@@ -203,7 +203,11 @@ async def start_practice(
     reason = _can_build(row)
     if reason:
         raise HTTPException(status_code=409, detail=reason)
-    if not await practice_db.claim_generation(row["analysis_id"]):
+    try:
+        claimed = await practice_db.claim_generation(row["analysis_id"])
+    except practice_db.PracticeUnavailable:
+        raise HTTPException(status_code=503, detail="Practice is not available on this server yet.")
+    if not claimed:
         return {"status": "generating"}
     background_tasks.add_task(
         _build_track, row["analysis_id"], row.get("extraction_json") or {}, row.get("code_scaffold_json") or {},

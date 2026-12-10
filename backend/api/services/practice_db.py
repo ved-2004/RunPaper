@@ -70,8 +70,15 @@ async def get_track(analysis_id: str) -> Optional[dict]:
         return None
 
 
+class PracticeUnavailable(RuntimeError):
+    """Practice storage is not set up (for example migration 014 not applied)."""
+
+
 async def claim_generation(analysis_id: str) -> bool:
-    """True for exactly one caller while the track is missing/failed/stale."""
+    """True for exactly one caller while the track is missing/failed/stale.
+
+    Raises PracticeUnavailable if the claim RPC cannot run, so callers do not
+    report a build as started when nothing will build it."""
     sb = papers_db._client()
     if sb is None:
         if not _claimable(_tracks.get(analysis_id)):
@@ -85,7 +92,7 @@ async def claim_generation(analysis_id: str) -> bool:
         return bool(papers_db._rpc_scalar(resp.data, False))
     except Exception as exc:
         logger.error("claim_generation failed analysis_id=%s: %s", analysis_id, exc)
-        return False
+        raise PracticeUnavailable(str(exc)) from exc
 
 
 async def save_track(analysis_id: str, track: dict) -> None:

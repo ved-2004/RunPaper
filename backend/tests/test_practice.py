@@ -115,6 +115,15 @@ def test_failed_build_is_reported_and_can_be_retried(client, monkeypatch):
     assert asyncio_run(practice_db.claim_generation(ANALYSIS)) is True
 
 
+def test_missing_practice_storage_is_a_clear_503_not_a_silent_generating(client, monkeypatch):
+    async def broken_claim(analysis_id):
+        raise practice_db.PracticeUnavailable("function claim_practice_generation does not exist")
+
+    monkeypatch.setattr(practice_db, "claim_generation", broken_claim)
+    r = client.post("/api/papers/PAPER1/practice")
+    assert r.status_code == 503 and "not available" in r.json()["detail"]
+
+
 def test_cannot_build_before_analysis_is_complete(client):
     papers_db._analyses[ANALYSIS]["status"] = "processing"
     assert client.post("/api/papers/PAPER1/practice").status_code == 409
