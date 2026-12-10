@@ -422,6 +422,7 @@ async def my_practice(user: User = Depends(get_current_user)) -> dict:
             "passed": entry["passed"], "total": total, "updated_at": entry["updated_at"],
         })
     return {
+        "today": today.isoformat(),
         "streak": practice_db.streak_from_days(active, today),
         "active_today": today in active,
         "exercises_passed": sum(1 for r in rows if r.get("status") == "passed" and r.get("exercise_id") != "quiz"),

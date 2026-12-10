@@ -12,8 +12,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   Loader2, AlertCircle, FileText, Code2, GitCompare,
-  Workflow, FileIcon, MessageSquare, Download, RefreshCw, Sparkles,
+  Workflow, FileIcon, MessageSquare, Download, RefreshCw, Sparkles, GraduationCap,
 } from "lucide-react";
+import { PracticeTab } from "@/components/runpaper/practice/PracticeTab";
 import { OverviewTab } from "@/components/runpaper/OverviewTab";
 import { PaperNavProvider } from "@/components/runpaper/Evidence";
 import { ExtractionTab } from "@/components/runpaper/ExtractionTab";
@@ -301,9 +302,13 @@ export default function PaperPage() {
                       Brief
                     </TabsTrigger>
                   )}
+                  <TabsTrigger value="practice" className="gap-1.5">
+                    <GraduationCap className="h-3.5 w-3.5" />
+                    Practice
+                  </TabsTrigger>
                   <TabsTrigger value="learn" className="gap-1.5">
                     <Workflow className="h-3.5 w-3.5" />
-                    Learn
+                    Diagram
                   </TabsTrigger>
                   <TabsTrigger value="code" className="gap-1.5">
                     <Code2 className="h-3.5 w-3.5" />
@@ -335,6 +340,13 @@ export default function PaperPage() {
                   scaffold={paper.code_scaffold}
                   sanity={paper.sanity_details}
                 />
+              </TabsContent>
+
+              {/* ── Practice tab — implement the paper yourself ── */}
+              <TabsContent value="practice">
+                <ErrorBoundary>
+                  <PracticeTab paperId={id} paperComplete={paper.status === "complete"} />
+                </ErrorBoundary>
               </TabsContent>
 
               {/* ── Learn tab — architecture flowchart ── */}
