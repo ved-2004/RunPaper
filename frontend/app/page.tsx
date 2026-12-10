@@ -82,26 +82,27 @@ export default function LandingPage() {
         {/* Badge */}
         <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/50 px-3 py-1 text-xs font-medium text-muted-foreground mb-6">
           <Zap className="h-3 w-3 text-primary" />
-          From paper to code that has actually run, in about 3 minutes
+          Graded exercises built from any ML paper, checked in a real sandbox
         </div>
 
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.1] mb-5">
-          Upload a paper.
+          Learn ML by
           <br />
-          <span className="text-primary">Run the code.</span>
+          <span className="text-primary">implementing the papers.</span>
         </h1>
 
         <p className="text-base sm:text-lg text-muted-foreground max-w-xl mx-auto leading-relaxed mb-8">
-          RunPaper reads any ML research paper and gives you a complete Python scaffold —
-          architecture, training loop, config — plus an interactive diagram and a reproducibility audit.
-          No more reverse-engineering math into code.
+          Pick a paper, from ResNet to Mamba or any arXiv link. RunPaper reads the whole PDF and turns it
+          into a path of coding exercises with tests that encode the paper's own rules. Write the code,
+          run the tests, get hints from a tutor that won't hand you the answer, and export the result as a
+          portfolio repo.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center gap-3">
           {user ? (
             <Button asChild size="lg" className="gap-2 text-base px-6">
               <Link href="/dashboard">
-                Go to my papers <ArrowRight className="h-4 w-4" />
+                Continue practising <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
           ) : (
@@ -126,12 +127,13 @@ export default function LandingPage() {
         <div className="max-w-3xl mx-auto">
           <h2 className="text-xl font-bold tracking-tight text-center mb-2">How it works</h2>
           <p className="text-sm text-muted-foreground text-center mb-10">
-            Five AI pipelines run in parallel in the background
+            Every exercise is checked before you see it: the reference solution must pass, the starter must fail
           </p>
           <div className="grid sm:grid-cols-1 gap-5 max-w-lg mx-auto">
-            <Step n={1} title="Upload any ML paper PDF" description="arXiv papers, conference submissions, preprints — anything with text." />
+            <Step n={1} title="Pick a paper" description="Start from the classics library, paste an arXiv ID, or upload a PDF." />
             <Step n={2} title="AI extracts & generates" description="The whole paper is read, appendices and figures included. Every value comes with its page and exact quote. Then the code is written and executed in a sandbox, and fixed until its tests pass." />
-            <Step n={3} title="Explore, learn, and run" description="Interactive diagram, navigable code, PDF side-by-side, and a chat assistant — all grounded in your specific paper." />
+            <Step n={3} title="Implement it yourself" description="A path of 3–6 exercises, warm-up to stretch. Your code runs against the tests in a sandbox. Hints, a tutor and a quiz with page citations help when you're stuck. Streaks keep you coming back." />
+            <Step n={4} title="Show your work" description="Export a repo with your implementations, the tests, and an honest README that records which solutions you looked at." />
           </div>
         </div>
       </section>
