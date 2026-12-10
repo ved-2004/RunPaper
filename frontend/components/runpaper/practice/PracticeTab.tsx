@@ -14,6 +14,7 @@ import type { Exercise } from "@/types/practice";
 import { ExerciseView } from "./ExerciseView";
 import { QuizView } from "./QuizView";
 import { SharePanel } from "./SharePanel";
+import { AutoTour } from "@/components/onboarding/Tour";
 import { cn } from "@/lib/utils";
 
 const BUILD_STEPS = [
@@ -144,9 +145,10 @@ export function PracticeTab({ paperId, paperComplete }: { paperId: string; paper
 
   return (
     <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <AutoTour id="practice" />
       {/* Sidebar: path */}
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="practice-path">
           <p className="text-sm font-semibold leading-snug">{data.track?.title || "Practice track"}</p>
           {data.track?.summary && <p className="text-xs text-muted-foreground">{data.track.summary}</p>}
           <div className="space-y-1">
@@ -181,11 +183,13 @@ export function PracticeTab({ paperId, paperComplete }: { paperId: string; paper
             </ul>
           </div>
         )}
+        <div className="space-y-2" data-tour="practice-share">
         <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={doExport} disabled={exporting}>
           {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
           Export as portfolio repo
         </Button>
         <SharePanel paperId={paperId} canShare={(data.exercises ?? []).some((e) => e.progress.status === "passed")} />
+        </div>
       </aside>
 
       {/* Main */}

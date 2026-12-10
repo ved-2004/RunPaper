@@ -16,8 +16,9 @@
     --secondary-foreground: 222 20% 18%;
     --muted: 210 16% 95%;
     --muted-foreground: 215 14% 46%;
-    --accent: 210 16% 93%;
-    --accent-foreground: 222 20% 15%;
+    /* Hover and active surfaces: a light tint of the brand teal, visible on white. */
+    --accent: 168 38% 92%;
+    --accent-foreground: 168 70% 20%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
     --border: 214 18% 90%;
@@ -36,8 +37,8 @@
     --sidebar-foreground: 222 20% 30%;
     --sidebar-primary: 168 65% 30%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 16% 95%;
-    --sidebar-accent-foreground: 222 20% 15%;
+    --sidebar-accent: 168 38% 93%;
+    --sidebar-accent-foreground: 168 70% 20%;
     --sidebar-border: 214 18% 92%;
     --sidebar-ring: 168 65% 30%;
   }
@@ -55,8 +56,8 @@
     --secondary-foreground: 210 20% 90%;
     --muted: 222 15% 14%;
     --muted-foreground: 215 12% 55%;
-    --accent: 222 15% 16%;
-    --accent-foreground: 210 20% 90%;
+    --accent: 168 22% 17%;
+    --accent-foreground: 168 45% 80%;
     --destructive: 0 55% 42%;
     --destructive-foreground: 0 0% 100%;
     --border: 222 15% 16%;
@@ -74,8 +75,8 @@
     --sidebar-foreground: 210 15% 70%;
     --sidebar-primary: 168 55% 42%;
     --sidebar-primary-foreground: 222 25% 6%;
-    --sidebar-accent: 222 15% 12%;
-    --sidebar-accent-foreground: 210 20% 90%;
+    --sidebar-accent: 168 22% 15%;
+    --sidebar-accent-foreground: 168 45% 80%;
     --sidebar-border: 222 15% 14%;
     --sidebar-ring: 168 55% 42%;
   }
