@@ -526,7 +526,7 @@ async def download_zip(
     paper_id: str,
     current_user: User = Depends(get_current_user),
 ) -> StreamingResponse:
-    """Return a .zip archive containing model.py, train.py, config.yaml, requirements.txt."""
+    """Return a .zip of every generated file (v2 adds data.py, test_smoke.py, README.md, AGENTS.md)."""
     row = await papers_db.get_paper(paper_id, current_user.id)
     if not row:
         raise HTTPException(status_code=404, detail=f"Paper {paper_id} not found")
@@ -540,13 +540,18 @@ async def download_zip(
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
         file_map = {
-            "model.py":        scaffold.get("model_py", ""),
-            "train.py":        scaffold.get("train_py", ""),
-            "config.yaml":     scaffold.get("config_yaml", ""),
+            "model.py":         scaffold.get("model_py", ""),
+            "data.py":          scaffold.get("data_py", ""),
+            "train.py":         scaffold.get("train_py", ""),
+            "config.yaml":      scaffold.get("config_yaml", ""),
             "requirements.txt": scaffold.get("requirements_txt", ""),
+            "test_smoke.py":    scaffold.get("test_smoke_py", ""),
+            "README.md":        scaffold.get("readme_md", ""),
+            "AGENTS.md":        scaffold.get("agent_brief_md", ""),
         }
         for filename, file_content in file_map.items():
-            zf.writestr(filename, file_content)
+            if file_content or filename in ("model.py", "train.py", "config.yaml", "requirements.txt"):
+                zf.writestr(filename, file_content)
 
     buf.seek(0)
     return StreamingResponse(
