@@ -13,6 +13,8 @@ Pick a paper, from the classics library (ResNet, Adam, VAE, Attention, DDPM, LoR
 | **Help when stuck** | Written hints unlock one at a time. "Ask the tutor" re-runs your code on the server and explains the failure without writing the solution. You can reveal the reference solution, and that choice is recorded. |
 | **Quiz** | "Why does the paper do this?" questions. Grading happens on the server, and every explanation cites the page that settles it. |
 | **Daily use** | Streak, 16-week activity heatmap, and "continue where you left off". |
+| **Daily review** | Quiz questions from papers you've implemented come back on a spaced-repetition schedule: missed questions return tomorrow, and each correct answer pushes the next review further out (2, 4, 7, 15, then 30 days). A few questions a day keeps your streak. |
+| **Share card** | An opt-in public link per paper (`/s/<token>`) with a LinkedIn-ready preview image. It shows exercises passed and how many you did without the solution, never your code or email. You can turn it off at any time. |
 | **Portfolio export** | A zip with your implementations, the tests, `run_tests.py`, and a README with a progress table. The README states honestly which exercises used AI hints or a viewed solution. |
 
 **Why you can trust an exercise:** it is published only if the reference solution passes every test and the untouched starter fails at least one. Solutions, test code and quiz answers stay on the server until you earn them.
@@ -43,9 +45,10 @@ Key backend pieces for practice:
 
 - `backend/api/routers/practice.py`: track build, run, hint, solution, quiz, export, and `/api/practice/me`.
 - `backend/api/services/practice_db.py`: Supabase with an in-memory fallback.
+- `backend/api/routers/review.py` and `services/review_db.py`: daily review and share links. Migration `015_review_and_share.sql` adds the review deck, the share links and the `record_practice_review` RPC.
 - `backend/api/schemas/migrations/014_practice.sql`: `practice_progress` and `practice_activity` tables, plus atomic RPCs. `claim_practice_generation` makes sure each paper is built only once. `record_practice_run` records progress and activity in one step.
 
-Tests: `cd backend && python -m pytest -q` (31 tests: access control, hidden solutions, claim-once, grading outages not counted, export honesty, streaks, rate limits).
+Tests: `cd backend && python -m pytest -q` (41 tests: access control, hidden solutions, claim-once, grading outages not counted, export honesty, streaks, rate limits, review scheduling, and share cards that never leak code or email).
 
 ## Quick Start
 
