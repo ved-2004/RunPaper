@@ -70,21 +70,6 @@ def _parse_arxiv_id_from_input(raw: str) -> Optional[str]:
     return None
 
 
-def _detect_arxiv_id_in_pdf(content: bytes) -> Optional[str]:
-    """Read only the first-page header to avoid mistaking citations for the paper ID."""
-    try:
-        import fitz
-
-        with fitz.open(stream=content, filetype="pdf") as document:
-            if document.page_count == 0:
-                return None
-            header_text = document.load_page(0).get_text()[:1500]
-        return _parse_arxiv_id_from_input(header_text)
-    except Exception as exc:
-        logger.debug("Could not inspect PDF header for arXiv ID: %s", exc)
-        return None
-
-
 MAX_FILE_SIZE = 20 * 1024 * 1024  # Keeps base64 forwarding below Cloud Run's 32 MiB HTTP/1 limit.
 
 
@@ -175,7 +160,7 @@ async def _claim_analysis_rerun(analysis_id: str) -> bool:
         raise HTTPException(status_code=503, detail="Paper database is temporarily unavailable")
 
 
-async def mark_stale_papers_failed(stale_after_minutes: int = 15) -> int:
+async def mark_stale_papers_failed(stale_after_minutes: int = 20) -> int:
     """
     Background job: find analyses stuck in 'processing' for longer than
     stale_after_minutes and mark them as failed.
@@ -253,12 +238,14 @@ async def upload_and_analyze(
     user_id = current_user.id
 
     # ── Deduplication by content hash ────────────────────────────────────────
+    # Uploads are keyed by content hash ONLY. An arXiv ID printed inside a PDF
+    # is attacker-controlled text: trusting it let any upload claim (and
+    # poison) the shared analysis for that arXiv paper.
     content_hash = papers_db.compute_content_hash(content)
-    detected_arxiv_id = _detect_arxiv_id_in_pdf(content)
     try:
         analysis, analysis_created = await papers_db.get_or_create_analysis(
             proposed_analysis_id=str(uuid.uuid4()),
-            arxiv_id=detected_arxiv_id,
+            arxiv_id=None,
             content_hash=content_hash,
         )
     except Exception as exc:
