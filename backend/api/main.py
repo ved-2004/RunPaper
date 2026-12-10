@@ -109,6 +109,10 @@ app.include_router(papers_router.router)
 from api.routers import chat as chat_router
 app.include_router(chat_router.router)
 
+# Practice — implement the paper yourself, graded in the sandbox
+from api.routers import practice as practice_router
+app.include_router(practice_router.router)
+
 # Feedback — user feedback + more-credits requests
 from api.routers import feedback as feedback_router
 app.include_router(feedback_router.router)
