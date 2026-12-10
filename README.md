@@ -1,31 +1,51 @@
 # RunPaper
 
-**Upload a research paper. Get runnable Python code in minutes.**
+**Learn ML by implementing the papers.**
 
-RunPaper takes an ML/AI research paper (PDF or arXiv ID) and automatically produces a runnable implementation scaffold, interactive architecture diagram, reproducibility checklist, Jupyter notebook, and a chat interface — all grounded in the paper's actual content.
+Pick a paper, from the classics library (ResNet, Adam, VAE, Attention, DDPM, LoRA, CLIP, Mamba and others) or any arXiv ID or PDF. RunPaper reads the whole paper and turns it into a path of coding exercises. Each exercise has tests that encode the paper's own rules. You write the code in the browser, run the tests in a sandbox, and get hints from a tutor that does not give away the answer. When you finish, you export your work as a portfolio repo.
 
-## What You Get
+## Practice
+
+| | |
+|---|---|
+| **Exercise path** | 3–6 exercises, warm-up → core → stretch, each tied to an equation and to quotes from the paper (page and exact text, checked against the PDF). |
+| **Editor and grading** | CodeMirror editor. ⌘/Ctrl+Enter runs the tests in a sandbox. Each requirement shows pass or fail with the error. Drafts autosave. |
+| **Help when stuck** | Written hints unlock one at a time. "Ask the tutor" re-runs your code on the server and explains the failure without writing the solution. You can reveal the reference solution, and that choice is recorded. |
+| **Quiz** | "Why does the paper do this?" questions. Grading happens on the server, and every explanation cites the page that settles it. |
+| **Daily use** | Streak, 16-week activity heatmap, and "continue where you left off". |
+| **Portfolio export** | A zip with your implementations, the tests, `run_tests.py`, and a README with a progress table. The README states honestly which exercises used AI hints or a viewed solution. |
+
+**Why you can trust an exercise:** it is published only if the reference solution passes every test and the untouched starter fails at least one. Solutions, test code and quiz answers stay on the server until you earn them.
+
+## The paper view
+
+Every paper also gets a free reference view:
 
 | Tab | Output |
 |---|---|
-| **Learn** | Interactive architecture flowchart. Click any node to see its description, LaTeX math, and the exact code function that implements it. |
-| **Code** | `model.py`, `train.py`, `config.yaml`, `requirements.txt` with exact hyperparameters. `# TODO` markers where the paper is ambiguous. Download as `.zip` or run in Colab (`.ipynb`). |
-| **Extraction** | Structured metadata: title, authors, hyperparameters, key equations (KaTeX rendered), datasets. |
-| **Reproducibility** | ~20-criterion checklist of what the paper specifies vs. what's missing. |
-| **Chat** | Ask anything about the paper. Answers reference code functions and flowchart nodes. |
-| **Paper** | Original PDF rendered inline. |
-
-Plus: **Explain panel** — click any equation, hyperparameter, flowchart node, or code function for a floating inline AI explanation. **Sanity badge** — automated code quality check (syntax, config validation, LLM review).
+| **Brief** | Claims, hyperparameters and open questions, each with its page and exact quote. |
+| **Code** | `model.py`, `train.py`, config and a smoke test that ran in the sandbox before you saw it. `# ASSUMPTION` marks what the paper leaves out. |
+| **Diagram** | Interactive architecture graph. Click a node to see its math and code. |
+| **Reproduce / Extraction / Paper / Chat** | Reproducibility audit, structured data, the inline PDF, and chat over the whole paper with page citations. |
 
 ## Architecture
 
-Three services work together. The LLM pipeline lives in a companion repo ([`RunPaper-llm`](../RunPaper-llm/)):
+Three services, plus an isolated sandbox. The engine lives in the companion repo [`RunPaper-llm`](../RunPaper-llm/), and its README documents the pipeline, the verification gates, model routing and measured costs.
 
 ```
-Browser (port 3100 by default)
-  └─► Backend API (port 8000)   ← auth, DB, file storage, routing
-        └─► LLM Service (port 8001)   ← pipeline, chat, explain
+Browser (Next.js 16, port 3100)
+  └─► Backend API (FastAPI, port 8000)     auth, credits, Supabase, progress, streaks, export
+        └─► LLM service (FastAPI, port 8001)   reader, codegen, practice builder, tutor
+              └─► Sandbox service             runs code and tests; holds no secrets
 ```
+
+Key backend pieces for practice:
+
+- `backend/api/routers/practice.py`: track build, run, hint, solution, quiz, export, and `/api/practice/me`.
+- `backend/api/services/practice_db.py`: Supabase with an in-memory fallback.
+- `backend/api/schemas/migrations/014_practice.sql`: `practice_progress` and `practice_activity` tables, plus atomic RPCs. `claim_practice_generation` makes sure each paper is built only once. `record_practice_run` records progress and activity in one step.
+
+Tests: `cd backend && python -m pytest -q` (31 tests: access control, hidden solutions, claim-once, grading outages not counted, export honesty, streaks, rate limits).
 
 ## Quick Start
 
@@ -90,4 +110,4 @@ The Python services use the workspace-level `../.venv/bin/python`, local `.venv/
 - **Frontend**: Vercel or Cloud Run. `NEXT_PUBLIC_API_BASE_URL` is baked in at build time — set it in `.env.production`.
 - **Backend + LLM service**: Cloud Run or any Docker host. Each has an independent `Dockerfile`.
 
-See [`TECHNICAL.md`](./TECHNICAL.md) for the full architecture, database schema, API reference, and deployment details.
+Production also needs the sandbox service deployed, with `SANDBOX_URL` and `SANDBOX_KEY` set on the LLM service. See the `RunPaper-llm` README.
