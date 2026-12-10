@@ -13,6 +13,7 @@ import { exportPortfolio, getPractice, startPractice } from "@/lib/practiceApi";
 import type { Exercise } from "@/types/practice";
 import { ExerciseView } from "./ExerciseView";
 import { QuizView } from "./QuizView";
+import { SharePanel } from "./SharePanel";
 import { cn } from "@/lib/utils";
 
 const BUILD_STEPS = [
@@ -184,6 +185,7 @@ export function PracticeTab({ paperId, paperComplete }: { paperId: string; paper
           {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
           Export as portfolio repo
         </Button>
+        <SharePanel paperId={paperId} canShare={(data.exercises ?? []).some((e) => e.progress.status === "passed")} />
       </aside>
 
       {/* Main */}

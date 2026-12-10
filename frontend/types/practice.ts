@@ -105,6 +105,70 @@ export interface PracticeMe {
   active_today: boolean;
   exercises_passed: number;
   runs: number;
-  activity: { day: string; runs: number; passes: number }[];
+  activity: { day: string; runs: number; passes: number; reviews?: number }[];
   papers: { paper_id: string; title?: string; passed: number; total: number; updated_at?: string }[];
+}
+
+// ── Daily review ─────────────────────────────────────────────────────────────
+
+export interface ReviewItem {
+  paper_id: string;
+  paper_title: string | null;
+  question_id: string;
+  question: string;
+  options: string[];
+  box: number;
+}
+
+export interface ReviewDeck {
+  today: string;
+  items: ReviewItem[];
+  deck_size: number;
+  reviewed_today: number;
+  next_due_on: string | null;
+}
+
+export interface ReviewResult {
+  correct: boolean;
+  answer: number;
+  explanation: string | null;
+  page: number | null;
+  quote: string | null;
+  quote_verified?: boolean;
+  box: number | null;
+  due_on: string | null;
+  counted: boolean;
+}
+
+// ── Share cards ──────────────────────────────────────────────────────────────
+
+export interface ShareLink {
+  token: string;
+  display_name: string;
+  created_at?: string;
+}
+
+export interface ShareCardExercise {
+  title: string;
+  component: string | null;
+  difficulty: string | null;
+  passed: boolean;
+  tests: string | null;
+  solution_viewed: boolean;
+  used_hints: boolean;
+  passed_at: string | null;
+}
+
+export interface ShareCard {
+  display_name: string;
+  paper: { title: string | null; authors: string[]; more_authors: number; arxiv_id: string | null };
+  track_title: string | null;
+  skills: string[];
+  exercises: ShareCardExercise[];
+  passed: number;
+  total: number;
+  independent: number;
+  quiz: { best: number; total: number } | null;
+  last_passed_at: string | null;
+  shared_at: string | null;
 }

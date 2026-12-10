@@ -1,6 +1,8 @@
 import { API_BASE_URL } from "./config";
 import { RateLimitError } from "./paperApi";
-import type { PracticeMe, PracticeTrack, QuizResult, RunResponse } from "@/types/practice";
+import type {
+  PracticeMe, PracticeTrack, QuizResult, ReviewDeck, ReviewResult, RunResponse, ShareLink,
+} from "@/types/practice";
 
 function headers(json = false): Record<string, string> {
   const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
@@ -61,6 +63,29 @@ export async function exportPortfolio(paperId: string): Promise<{ blob: Blob; fi
 }
 
 export const getMyPractice = () => call<PracticeMe>("/api/practice/me", { headers: headers() });
+
+// ── Daily review ─────────────────────────────────────────────────────────────
+
+export const getReview = () => call<ReviewDeck>("/api/practice/review", { headers: headers() });
+
+export const answerReview = (paperId: string, questionId: string, choice: number) =>
+  call<ReviewResult>("/api/practice/review", {
+    method: "POST", headers: headers(true),
+    body: JSON.stringify({ paper_id: paperId, question_id: questionId, choice }),
+  });
+
+// ── Share links ──────────────────────────────────────────────────────────────
+
+export const getShare = (paperId: string) =>
+  call<{ share: ShareLink | null }>(`${base(paperId)}/share`, { headers: headers() });
+
+export const createShare = (paperId: string, displayName: string) =>
+  call<{ share: ShareLink }>(`${base(paperId)}/share`, {
+    method: "POST", headers: headers(true), body: JSON.stringify({ display_name: displayName }),
+  });
+
+export const revokeShare = (paperId: string) =>
+  call<{ revoked: boolean }>(`${base(paperId)}/share`, { method: "DELETE", headers: headers() });
 
 // Drafts live in the browser so nothing is lost between runs or reloads.
 const draftKey = (paperId: string, exerciseId: string) => `runpaper:draft:${paperId}:${exerciseId}`;
