@@ -81,8 +81,19 @@ def _missing_core_artifacts(analysis: dict) -> list[str]:
     return missing
 
 
+def _is_pre_v2(row: dict) -> bool:
+    """Analyses from the v1 pipeline have no executed smoke test."""
+    scaffold = row.get("code_scaffold_json")
+    return isinstance(scaffold, dict) and not scaffold.get("test_smoke_py")
+
+
 def _analysis_lookup_result(row: dict) -> dict:
     missing = _missing_core_artifacts(row) if row.get("status") == "complete" else []
+    # Re-run v1 analyses on the next request so cached papers get the v2
+    # engine (full-paper evidence + executed code). Public status is not
+    # affected: existing dashboards keep showing the old results meanwhile.
+    if row.get("status") == "complete" and _is_pre_v2(row):
+        missing = [*missing, "v2_engine"]
     return {
         "analysis_id": row["analysis_id"],
         "status": row.get("status", "processing"),

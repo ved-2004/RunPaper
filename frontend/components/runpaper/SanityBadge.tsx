@@ -53,6 +53,15 @@ const CHECK_LABELS: Record<string, string> = {
   syntax_train_py: "train.py syntax",
   config_valid: "Config values",
   llm_review: "Code review",
+  smoke_test: "test_smoke.py (shapes, gradients, paper invariants)",
+  smoke_train: "train.py --smoke (3 optimizer steps)",
+};
+
+// v2: the badge reports an executed run, not a model's opinion of the code.
+const VERIFIED_LABELS: Partial<Record<SanityStatus, string>> = {
+  passed: "Ran in sandbox",
+  failed: "Failed sandbox run",
+  skipped: "Not executed",
 };
 
 // ── Compact badge (for dashboard cards) ──────────────────────────────────────
@@ -72,7 +81,11 @@ export function SanityBadge({
   className,
 }: SanityBadgeProps) {
   const s = status ?? "pending";
-  const cfg = STATUS_CONFIG[s];
+  const verification = details?.verification;
+  const cfg = {
+    ...STATUS_CONFIG[s],
+    label: (verification && VERIFIED_LABELS[s]) || STATUS_CONFIG[s].label,
+  };
   const Icon = cfg.icon;
 
   const pill = (
@@ -85,7 +98,7 @@ export function SanityBadge({
     </Badge>
   );
 
-  if (variant === "compact" || !details || (s !== "warning" && s !== "failed")) {
+  if (variant === "compact" || !details || (s !== "warning" && s !== "failed" && !verification)) {
     return pill;
   }
 
@@ -113,8 +126,12 @@ export function SanityBadge({
         <div className={cn("flex items-center gap-2 px-4 py-3 border-b", cfg.badge)}>
           <Icon className="h-4 w-4 shrink-0" />
           <div>
-            <p className="text-xs font-semibold">Sanity Check Results</p>
-            <p className="text-[11px] opacity-80">Automatically run on the generated code</p>
+            <p className="text-xs font-semibold">{verification ? "Sandbox run" : "Sanity Check Results"}</p>
+            <p className="text-[11px] opacity-80">
+              {verification
+                ? `Executed: ${verification.environment}${verification.repairs_used ? ` · ${verification.repairs_used} automatic fix${verification.repairs_used > 1 ? "es" : ""}` : ""}`
+                : "Automatically run on the generated code"}
+            </p>
           </div>
         </div>
 
@@ -137,6 +154,28 @@ export function SanityBadge({
           ))}
         </div>
 
+        {/* v2: the actual commands and their output */}
+        {verification && (verification.attempts.at(-1)?.runs.length ?? 0) > 0 && (
+          <div className="px-4 py-3 border-b space-y-2">
+            <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Final run</p>
+            {verification.attempts.at(-1)!.runs.map((r, i) => (
+              <div key={i} className="text-[11px]">
+                <div className="flex items-center justify-between font-mono">
+                  <span className="truncate">$ {r.command}</span>
+                  <span className={r.exit_code === 0 ? "text-green-600" : "text-red-600"}>
+                    {r.timed_out ? "timeout" : `exit ${r.exit_code}`} · {r.duration_s}s
+                  </span>
+                </div>
+                {(r.exit_code === 0 ? r.stdout_tail : r.stderr_tail || r.stdout_tail) && (
+                  <pre className="mt-1 max-h-28 overflow-auto rounded bg-muted p-2 text-[10px] leading-snug whitespace-pre-wrap">
+                    {(r.exit_code === 0 ? r.stdout_tail : r.stderr_tail || r.stdout_tail).trim().split("\n").slice(-8).join("\n")}
+                  </pre>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* Issues list */}
         {details.issues.length > 0 && (
           <div className="px-4 py-3">
@@ -158,7 +197,9 @@ export function SanityBadge({
         <div className="px-4 py-2.5 border-t bg-muted/30">
           <p className="text-[10px] text-muted-foreground">
             <ShieldCheck className="inline h-3 w-3 mr-1 -mt-px" />
-            Checks: syntax · config validation · LLM code review
+            {verification
+              ? "The code was executed on CPU with tiny sizes. It checks the implementation runs and matches the paper's invariants, not that it reproduces the paper's numbers."
+              : "Checks: syntax · config validation · LLM code review"}
           </p>
         </div>
       </PopoverContent>

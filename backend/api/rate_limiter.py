@@ -5,7 +5,9 @@ Simple in-memory sliding-window rate limiter.
 
 Per-route limits:
   - Paper analysis/rerun POSTs             →  5 requests / hour
-  - Chat/explain POSTs                     →  20 requests / minute
+  - Chat/explain/hint POSTs                →  20 requests / minute
+  - Practice code runs                     →  20 requests / minute
+  - Practice track builds                  →   5 requests / hour
   - Everything else                      →  60 requests / minute (general API)
 
 Uses a deque per (ip, bucket) key. Old entries are evicted lazily on each request.
@@ -40,7 +42,11 @@ def _route_key(path: str, method: str) -> tuple[str, int, int]:
     expensive_paths = ("/api/papers/upload-and-analyze", "/api/papers/arxiv-import")
     if method == "POST" and (path in expensive_paths or path.endswith("/rerun")):
         return "analysis", 5, 3600
-    if method == "POST" and (path.endswith("/chat") or path.endswith("/explain")):
+    if method == "POST" and path.endswith("/practice"):
+        return "practice_build", 5, 3600
+    if method == "POST" and path.endswith("/run") and "/practice/" in path:
+        return "practice_run", 20, 60
+    if method == "POST" and (path.endswith("/chat") or path.endswith("/explain") or path.endswith("/hint")):
         return "llm_interaction", 20, 60
     if method == "POST" and path == "/api/feedback":
         return "feedback", 5, 3600

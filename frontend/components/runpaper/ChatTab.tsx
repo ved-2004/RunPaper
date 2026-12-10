@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { sendMessage } from "@/lib/chatApi";
+import { EvidenceChip } from "@/components/runpaper/Evidence";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -70,12 +71,14 @@ function AssistantBubble({
   codeRefs,
   flowchartRefs,
   followUp,
+  citations = [],
   isLoading,
 }: {
   content: string;
   codeRefs: ChatResponse["code_refs"];
   flowchartRefs: string[];
   followUp: string | null;
+  citations?: NonNullable<ChatResponse["citations"]>;
   isLoading?: boolean;
 }) {
   return (
@@ -103,6 +106,16 @@ function AssistantBubble({
             <div className="rounded-2xl rounded-tl-sm bg-card border border-border px-4 py-3 text-sm leading-relaxed space-y-1">
               {renderMarkdown(content)}
             </div>
+
+            {/* Page citations — click to open the page in the Paper tab */}
+            {citations.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] text-muted-foreground">From the paper:</span>
+                {citations.map((c, i) => (
+                  <EvidenceChip key={i} page={c.page} quote={c.quote} />
+                ))}
+              </div>
+            )}
 
             {/* Code refs */}
             {codeRefs.length > 0 && (
@@ -151,6 +164,13 @@ function AssistantBubble({
 
 // ── Main ChatTab ──────────────────────────────────────────────────────────────
 
+const STARTERS = [
+  "Explain the core idea like I know basic deep learning",
+  "Which details does the paper leave out, and what should I pick?",
+  "Walk me through the loss function term by term",
+  "How does the code map to the paper's method section?",
+];
+
 interface ChatTabProps {
   paperId: string;
   status: string;
@@ -182,7 +202,9 @@ export function ChatTab({ paperId, status }: ChatTabProps) {
     setIsLoading(true);
 
     try {
-      const res = await sendMessage(paperId, trimmed, messages, mode);
+      // The API accepts at most 20 history messages; the model uses the last 10.
+      // Sending the whole conversation made chat fail after 10 exchanges.
+      const res = await sendMessage(paperId, trimmed, messages.slice(-10), mode);
       const assistantMsg: ChatMessage = { role: "assistant", content: res.answer };
       const idx = newMessages.length;
       setMessages([...newMessages, assistantMsg]);
@@ -276,8 +298,19 @@ export function ChatTab({ paperId, status }: ChatTabProps) {
               <p className="text-xs text-muted-foreground mt-1">
                 {mode === "socratic"
                   ? "Socratic mode: I'll guide your thinking with questions rather than just answering."
-                  : "Direct mode: I'll answer grounded in the paper and generated code."}
+                  : "Direct mode: I'll answer from the full paper (appendices included) and the generated code, with page citations."}
               </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {STARTERS.map((q) => (
+                  <button
+                    key={q}
+                    onClick={() => handleSend(q)}
+                    className="rounded-full border border-border bg-background px-3 py-1.5 text-xs hover:bg-muted transition-colors"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -294,6 +327,7 @@ export function ChatTab({ paperId, status }: ChatTabProps) {
                 codeRefs={resp?.code_refs ?? []}
                 flowchartRefs={resp?.flowchart_refs ?? []}
                 followUp={resp?.follow_up ?? null}
+                citations={resp?.citations ?? []}
               />
             );
           })}

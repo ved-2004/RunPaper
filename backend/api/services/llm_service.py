@@ -25,9 +25,10 @@ logger = logging.getLogger(__name__)
 _LLM_SERVICE_URL = os.getenv("LLM_SERVICE_URL", "http://localhost:8001")
 _LLM_SERVICE_KEY = os.getenv("LLM_SERVICE_KEY", "")
 
-# /analyze holds the internal request open while the pipeline runs. The public
-# upload endpoint still returns immediately because this call is a backend task.
-_TRIGGER_TIMEOUT = 450
+# /analyze holds the internal request open while the pipeline runs (read +
+# code generation with sandbox repairs + diagram; the LLM service caps it at
+# 840 s). Must exceed that cap or the backend marks live jobs as failed.
+_TRIGGER_TIMEOUT = 900
 # /chat is a synchronous LLM call — needs more time
 _CHAT_TIMEOUT = 120
 
@@ -172,6 +173,7 @@ async def chat(
     extraction: dict,
     code_scaffold: dict,
     flowchart: Optional[dict],
+    analysis_id: Optional[str] = None,
 ) -> dict:
     """
     Proxy a live chat turn to the LLM service.
@@ -190,6 +192,7 @@ async def chat(
                     "extraction":   extraction,
                     "code_scaffold": code_scaffold,
                     "flowchart":    flowchart,
+                    "analysis_id":  analysis_id,
                 },
             )
             resp.raise_for_status()
@@ -202,3 +205,58 @@ async def chat(
             "flowchart_refs": [],
             "follow_up": None,
         }
+
+
+# ── Practice ──────────────────────────────────────────────────────────────────
+
+# Building a track = one LLM call + sandbox verification of every exercise
+# (+ at most one repair round). The LLM service caps it at 600 s.
+_PRACTICE_BUILD_TIMEOUT = 660
+# Grading runs tests in the sandbox, no LLM.
+_PRACTICE_RUN_TIMEOUT = 120
+
+
+async def practice_build(analysis_id: str, extraction: dict, code_scaffold: dict) -> dict:
+    try:
+        async with httpx.AsyncClient(timeout=_PRACTICE_BUILD_TIMEOUT) as client:
+            resp = await client.post(
+                f"{_LLM_SERVICE_URL}/practice/build",
+                headers=_headers(),
+                json={"analysis_id": analysis_id, "extraction": extraction, "code_scaffold": code_scaffold},
+            )
+            resp.raise_for_status()
+            return resp.json()
+    except Exception as exc:
+        logger.error("LLM service practice_build failed: %s", exc)
+        return {"status": "failed", "error": "Practice service unavailable"}
+
+
+async def practice_run(code: str, tests_py: str) -> dict:
+    try:
+        async with httpx.AsyncClient(timeout=_PRACTICE_RUN_TIMEOUT) as client:
+            resp = await client.post(
+                f"{_LLM_SERVICE_URL}/practice/run",
+                headers=_headers(),
+                json={"code": code, "tests_py": tests_py},
+            )
+            resp.raise_for_status()
+            return resp.json()
+    except Exception as exc:
+        logger.error("LLM service practice_run failed: %s", exc)
+        return {"status": "unavailable", "reason": "The grader is temporarily unavailable.",
+                "passed": 0, "total": 0, "results": []}
+
+
+async def practice_tutor(exercise: dict, code: str, result: dict) -> dict:
+    try:
+        async with httpx.AsyncClient(timeout=_CHAT_TIMEOUT) as client:
+            resp = await client.post(
+                f"{_LLM_SERVICE_URL}/practice/tutor",
+                headers=_headers(),
+                json={"exercise": exercise, "code": code, "result": result},
+            )
+            resp.raise_for_status()
+            return resp.json()
+    except Exception as exc:
+        logger.error("LLM service practice_tutor failed: %s", exc)
+        return {"feedback": "The tutor is temporarily unavailable. Try the written hints."}

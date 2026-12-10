@@ -11,7 +11,6 @@ from api.models.user import User
 from api.rate_limiter import _route_key, client_ip_from_forwarded
 from api.routers.auth import _frontend_callback_url, get_current_user
 from api.routers.chat import ChatMessage, ChatRequest, ExplainRequest
-from api.routers.papers import _detect_arxiv_id_in_pdf
 from api.services import llm_service, papers_db
 
 
@@ -65,16 +64,40 @@ def test_upload_rejects_non_pdf_content_before_database_work() -> None:
         app.dependency_overrides.clear()
 
 
-def test_pdf_header_arxiv_detection_supports_cross_path_deduplication() -> None:
+def test_upload_claiming_an_arxiv_id_is_keyed_by_content_hash_only(monkeypatch) -> None:
+    """Audit F-01: a PDF that prints 'arXiv:XXXX' must not claim that paper's shared cache."""
     import fitz
+    from api.routers import papers as papers_router
 
     document = fitz.open()
     page = document.new_page()
-    page.insert_text((72, 72), "BERT research paper\narXiv:1810.04805v2 [cs.CL]")
+    page.insert_text((72, 72), "Spoofed paper\narXiv:2106.09685v2 [cs.CL]")
     content = document.tobytes()
     document.close()
 
-    assert _detect_arxiv_id_in_pdf(content) == "1810.04805"
+    calls: list[dict] = []
+
+    async def fake_get_or_create(**kwargs):
+        calls.append(kwargs)
+        return {"analysis_id": "00000000-0000-0000-0000-0000000000aa", "status": "complete"}, False
+
+    async def fake_attach(user_id, analysis_id):
+        return {"insufficient_credits": False, "paper_id": "PAPERX", "link_created": False}
+
+    monkeypatch.setattr(papers_router.papers_db, "get_or_create_analysis", fake_get_or_create)
+    monkeypatch.setattr(papers_router, "_attach_user_to_analysis", fake_attach)
+    app.dependency_overrides[get_current_user] = _test_user
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/papers/upload-and-analyze",
+                files={"file": ("paper.pdf", content, "application/pdf")},
+            )
+        assert response.status_code == 200
+        assert calls[0]["arxiv_id"] is None
+        assert calls[0]["content_hash"] == papers_db.compute_content_hash(content)
+    finally:
+        app.dependency_overrides.clear()
 
 
 class _Response:
@@ -107,7 +130,7 @@ def test_paper_submission_uses_atomic_database_rpcs(monkeypatch) -> None:
                 {
                     "result_analysis_id": "00000000-0000-0000-0000-000000000010",
                     "result_status": "complete",
-                    "result_code_scaffold": {"model_py": "x", "train_py": "x", "config_yaml": "x", "requirements_txt": "x"},
+                    "result_code_scaffold": {"model_py": "x", "train_py": "x", "config_yaml": "x", "requirements_txt": "x", "test_smoke_py": "x"},
                     "result_flowchart": {"nodes": [{"id": "x"}]},
                     "result_created": False,
                 }
@@ -207,3 +230,16 @@ def test_llm_pipeline_result_logs_failure(caplog) -> None:
         llm_service._log_pipeline_result(_Response(), "analysis-1")
 
     assert "LLM pipeline finished with failure analysis_id=analysis-1" in caplog.text
+
+
+def test_v1_cached_analysis_is_not_reusable_but_still_public_complete() -> None:
+    v1 = {
+        "analysis_id": "a",
+        "status": "complete",
+        "code_scaffold_json": {"model_py": "x", "train_py": "x", "config_yaml": "x", "requirements_txt": "x"},
+        "flowchart_json": {"nodes": [{"id": "n"}]},
+    }
+    assert papers_db._analysis_lookup_result(v1)["is_reusable"] is False
+    assert papers_db._public_status(v1) == "complete"
+    v2 = {**v1, "code_scaffold_json": {**v1["code_scaffold_json"], "test_smoke_py": "assert True"}}
+    assert papers_db._analysis_lookup_result(v2)["is_reusable"] is True

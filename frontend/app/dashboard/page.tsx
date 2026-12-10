@@ -11,6 +11,7 @@ import Link from "next/link";
 import type { PaperSummary } from "@/types/paper";
 import { PaperListSkeleton } from "@/components/runpaper/PaperCardSkeleton";
 import { SanityBadge } from "@/components/runpaper/SanityBadge";
+import { PracticeDashboard } from "@/components/runpaper/practice/PracticeDashboard";
 
 function statusBadge(status: PaperSummary["status"]) {
   if (status === "complete") return <Badge className="bg-green-500/10 text-green-600 border-green-500/20 dark:text-green-400">Complete</Badge>;
@@ -103,8 +104,8 @@ export default function DashboardPage() {
       <div className="p-3 sm:p-6 max-w-5xl mx-auto">
         <div className="flex items-center justify-between mb-5 sm:mb-6">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">My Papers</h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Your paper implementations</p>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Practice</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Learn ML by implementing the papers yourself</p>
           </div>
           <Button asChild size="sm">
             <Link href="/upload">
@@ -115,6 +116,11 @@ export default function DashboardPage() {
           </Button>
         </div>
 
+        <div className="mb-8">
+          <PracticeDashboard />
+        </div>
+
+        <h2 className="mb-3 text-sm font-semibold">My papers</h2>
         {isLoading ? (
           <PaperListSkeleton />
         ) : papers.length === 0 ? (

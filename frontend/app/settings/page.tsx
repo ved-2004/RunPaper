@@ -68,12 +68,12 @@ export default function SettingsPage() {
           <CardContent className="space-y-3 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Pipeline</span>
-              <span className="font-medium">Parallel (extract → code + repro → flowchart → notebook + sanity)</span>
+              <span className="font-medium">Read whole PDF → code + smoke test → sandbox run → diagram</span>
             </div>
             <Separator />
             <div className="flex justify-between">
               <span className="text-muted-foreground">Code scaffold</span>
-              <span className="font-medium">model.py · train.py · config.yaml · requirements.txt</span>
+              <span className="font-medium">model · data · train · config · smoke test · README · AGENTS.md</span>
             </div>
             <Separator />
             <div className="flex justify-between">
