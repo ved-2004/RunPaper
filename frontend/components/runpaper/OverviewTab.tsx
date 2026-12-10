@@ -181,9 +181,9 @@ export function OverviewTab({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pl-6 text-xs text-muted-foreground">
                   {c.metric && c.reported_value && (
-                    <Badge variant="secondary" className="font-mono text-[10px]">
+                    <span className="rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground whitespace-normal break-words">
                       {c.metric}: {c.reported_value}
-                    </Badge>
+                    </span>
                   )}
                   {c.comparison && <span>vs {c.comparison}</span>}
                   {c.setting && <span>· {c.setting}</span>}
@@ -220,7 +220,7 @@ export function OverviewTab({
                 <p className="text-xs text-muted-foreground">
                   {q.why_it_matters}
                   {q.suggested_default && (
-                    <> · <span className="text-amber-700 dark:text-amber-400">used in code: {q.suggested_default}</span></>
+                    <> · <span className="text-amber-700 dark:text-amber-400">suggested: {q.suggested_default}</span></>
                   )}
                 </p>
               </div>
