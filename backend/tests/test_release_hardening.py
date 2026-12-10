@@ -130,7 +130,7 @@ def test_paper_submission_uses_atomic_database_rpcs(monkeypatch) -> None:
                 {
                     "result_analysis_id": "00000000-0000-0000-0000-000000000010",
                     "result_status": "complete",
-                    "result_code_scaffold": {"model_py": "x", "train_py": "x", "config_yaml": "x", "requirements_txt": "x"},
+                    "result_code_scaffold": {"model_py": "x", "train_py": "x", "config_yaml": "x", "requirements_txt": "x", "test_smoke_py": "x"},
                     "result_flowchart": {"nodes": [{"id": "x"}]},
                     "result_created": False,
                 }
@@ -230,3 +230,16 @@ def test_llm_pipeline_result_logs_failure(caplog) -> None:
         llm_service._log_pipeline_result(_Response(), "analysis-1")
 
     assert "LLM pipeline finished with failure analysis_id=analysis-1" in caplog.text
+
+
+def test_v1_cached_analysis_is_not_reusable_but_still_public_complete() -> None:
+    v1 = {
+        "analysis_id": "a",
+        "status": "complete",
+        "code_scaffold_json": {"model_py": "x", "train_py": "x", "config_yaml": "x", "requirements_txt": "x"},
+        "flowchart_json": {"nodes": [{"id": "n"}]},
+    }
+    assert papers_db._analysis_lookup_result(v1)["is_reusable"] is False
+    assert papers_db._public_status(v1) == "complete"
+    v2 = {**v1, "code_scaffold_json": {**v1["code_scaffold_json"], "test_smoke_py": "assert True"}}
+    assert papers_db._analysis_lookup_result(v2)["is_reusable"] is True
