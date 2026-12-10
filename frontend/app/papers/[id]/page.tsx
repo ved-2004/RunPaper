@@ -12,8 +12,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   Loader2, AlertCircle, FileText, Code2, GitCompare,
-  Workflow, FileIcon, MessageSquare, Download, RefreshCw,
+  Workflow, FileIcon, MessageSquare, Download, RefreshCw, Sparkles,
 } from "lucide-react";
+import { OverviewTab } from "@/components/runpaper/OverviewTab";
+import { PaperNavProvider } from "@/components/runpaper/Evidence";
 import { ExtractionTab } from "@/components/runpaper/ExtractionTab";
 import { CodeTab } from "@/components/runpaper/CodeTab";
 import { ReproducibilityTab } from "@/components/runpaper/ReproducibilityTab";
@@ -39,7 +41,7 @@ function TabProcessing({ label }: { label: string }) {
 
 // ── PDF Viewer ────────────────────────────────────────────────────────────────
 
-function PdfViewer({ paperId }: { paperId: string }) {
+function PdfViewer({ paperId, page }: { paperId: string; page?: number | null }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ["pdf-url", paperId],
     queryFn: () => getPdfUrl(paperId),
@@ -62,7 +64,8 @@ function PdfViewer({ paperId }: { paperId: string }) {
 
   return (
     <iframe
-      src={data.url}
+      key={page ?? 0}
+      src={page ? `${data.url}#page=${page}` : data.url}
       className="w-full rounded-xl border border-border"
       style={{ height: "80vh" }}
       title="Research Paper PDF"
@@ -75,7 +78,12 @@ function PdfViewer({ paperId }: { paperId: string }) {
 export default function PaperPage() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
-  const defaultTab = searchParams.get("tab") ?? "learn";
+  const [tab, setTab] = useState<string | null>(searchParams.get("tab"));
+  const [pdfPage, setPdfPage] = useState<number | null>(null);
+  const openPage = (page: number) => {
+    setPdfPage(page);
+    setTab("paper");
+  };
   const [downloading, setDownloading] = useState(false);
   const [rerunning, setRerunning] = useState(false);
   const [rerunError, setRerunError] = useState<string | null>(null);
@@ -202,7 +210,7 @@ export default function PaperPage() {
             </CardContent>
           </Card>
         ) : paper?.extraction ? (
-          <>
+          <PaperNavProvider value={openPage}>
             {/* Paper header */}
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -240,6 +248,22 @@ export default function PaperPage() {
               )}
             </div>
 
+            {paper.status === "processing" && (
+              <Card className="mb-4 border-primary/30 bg-primary/5">
+                <CardContent className="py-3 flex items-center gap-3">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium">
+                      {paper.code_scaffold ? "Drawing the architecture diagram…" : "Paper read. Writing the implementation and running it in a sandbox…"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      The brief, claims and hyperparameters below are ready now. Code usually takes 1–4 minutes because it is executed and fixed until its tests pass.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {paper.status === "partial" && (
               <Card className="mb-4 border-amber-500/30 bg-amber-500/5">
                 <CardContent className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -264,10 +288,19 @@ export default function PaperPage() {
               </Card>
             )}
 
-            <Tabs defaultValue={defaultTab}>
+            <Tabs
+              value={tab ?? (paper.extraction.schema_version === 2 ? "brief" : "learn")}
+              onValueChange={setTab}
+            >
               {/* Tabs scroll horizontally on mobile */}
               <div className="overflow-x-auto pb-1 -mx-3 sm:mx-0 px-3 sm:px-0">
                 <TabsList className="mb-4 w-max sm:w-auto">
+                  {paper.extraction.schema_version === 2 && (
+                    <TabsTrigger value="brief" className="gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Brief
+                    </TabsTrigger>
+                  )}
                   <TabsTrigger value="learn" className="gap-1.5">
                     <Workflow className="h-3.5 w-3.5" />
                     Learn
@@ -295,6 +328,15 @@ export default function PaperPage() {
                 </TabsList>
               </div>
 
+              {/* ── Brief tab — evidence-linked overview (v2) ── */}
+              <TabsContent value="brief">
+                <OverviewTab
+                  extraction={paper.extraction}
+                  scaffold={paper.code_scaffold}
+                  sanity={paper.sanity_details}
+                />
+              </TabsContent>
+
               {/* ── Learn tab — architecture flowchart ── */}
               <TabsContent value="learn">
                 {paper.status === "processing" && !paper.flowchart ? (
@@ -320,7 +362,7 @@ export default function PaperPage() {
               {/* ── Code tab ── */}
               <TabsContent value="code">
                 {paper.status === "processing" && !paper.code_scaffold ? (
-                  <TabProcessing label="Generating code scaffold…" />
+                  <TabProcessing label="Writing code and running it in a sandbox…" />
                 ) : paper.code_scaffold ? (
                   <CodeTab
                     scaffold={paper.code_scaffold}
@@ -344,7 +386,7 @@ export default function PaperPage() {
 
               {/* ── Paper PDF tab ── */}
               <TabsContent value="paper">
-                <PdfViewer paperId={id} />
+                <PdfViewer paperId={id} page={pdfPage} />
               </TabsContent>
 
               {/* ── Extraction tab ── */}
@@ -394,7 +436,7 @@ export default function PaperPage() {
                 </ErrorBoundary>
               </TabsContent>
             </Tabs>
-          </>
+          </PaperNavProvider>
         ) : null}
       </div>
     </AppLayout>

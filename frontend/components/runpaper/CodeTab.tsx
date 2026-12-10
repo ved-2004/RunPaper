@@ -14,11 +14,15 @@ import SyntaxHighlighter from "react-syntax-highlighter";
 import { githubGist } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import { cn } from "@/lib/utils";
 
-const FILES: { key: keyof CodeScaffold; label: string; lang: string }[] = [
-  { key: "model_py",        label: "model.py",        lang: "python" },
-  { key: "train_py",        label: "train.py",         lang: "python" },
-  { key: "config_yaml",     label: "config.yaml",      lang: "yaml"   },
-  { key: "requirements_txt",label: "requirements.txt", lang: "text"   },
+const ALL_FILES: { key: keyof CodeScaffold; label: string; lang: string }[] = [
+  { key: "model_py",         label: "model.py",         lang: "python"   },
+  { key: "data_py",          label: "data.py",          lang: "python"   },
+  { key: "train_py",         label: "train.py",         lang: "python"   },
+  { key: "config_yaml",      label: "config.yaml",      lang: "yaml"     },
+  { key: "test_smoke_py",    label: "test_smoke.py",    lang: "python"   },
+  { key: "requirements_txt", label: "requirements.txt", lang: "text"     },
+  { key: "readme_md",        label: "README.md",        lang: "markdown" },
+  { key: "agent_brief_md",   label: "AGENTS.md",        lang: "markdown" },
 ];
 
 const FILE_ANNOTATION_KEYS: Record<keyof CodeScaffold, string> = {
@@ -26,6 +30,10 @@ const FILE_ANNOTATION_KEYS: Record<keyof CodeScaffold, string> = {
   train_py:         "train.py",
   config_yaml:      "config.yaml",
   requirements_txt: "requirements.txt",
+  data_py:          "data.py",
+  test_smoke_py:    "test_smoke.py",
+  readme_md:        "README.md",
+  agent_brief_md:   "AGENTS.md",
 };
 
 function extractSnippet(code: string, signature: string, maxLines = 40): string {
@@ -79,8 +87,10 @@ export function CodeTab({ scaffold, paperId, flowchart, hasNotebook, extraction 
     }
   };
 
-  const currentFile = FILES.find((f) => f.key === activeFile)!;
-  const fullCode = scaffold[activeFile];
+  // Older analyses only have the four original files.
+  const FILES = ALL_FILES.filter((f) => !!scaffold[f.key]);
+  const currentFile = FILES.find((f) => f.key === activeFile) ?? FILES[0];
+  const fullCode = scaffold[activeFile] ?? "";
 
   // Annotations for the current file
   const annotationKey = FILE_ANNOTATION_KEYS[activeFile];
@@ -100,8 +110,17 @@ export function CodeTab({ scaffold, paperId, flowchart, hasNotebook, extraction 
       {/* Header */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Runnable Python scaffold generated from the paper.{" "}
-          <span className="text-amber-600"># TODO markers flag ambiguities.</span>
+          {scaffold.test_smoke_py ? (
+            <>
+              Implementation generated from the full paper and executed in a sandbox.{" "}
+              <span className="text-amber-600"># ASSUMPTION marks choices the paper does not specify.</span>
+            </>
+          ) : (
+            <>
+              Runnable Python scaffold generated from the paper.{" "}
+              <span className="text-amber-600"># TODO markers flag ambiguities.</span>
+            </>
+          )}
         </p>
         <div className="flex items-center gap-2">
           {hasNotebook && (

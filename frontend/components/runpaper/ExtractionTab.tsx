@@ -5,9 +5,11 @@ import { TexMath } from "@/components/ui/katex-math";
 import { ExternalLink } from "lucide-react";
 import type { PaperExtraction, FlowchartData } from "@/types/paper";
 import { ExplainButton } from "@/components/runpaper/ExplainButton";
+import { EvidenceChip, StatusPill } from "@/components/runpaper/Evidence";
 
+// Papers with Code was retired in 2025; Hugging Face hosts most public datasets.
 function datasetSearchUrl(name: string): string {
-  return `https://paperswithcode.com/datasets?q=${encodeURIComponent(name)}`;
+  return `https://huggingface.co/datasets?search=${encodeURIComponent(name)}`;
 }
 
 interface ExtractionTabProps {
@@ -127,11 +129,26 @@ export function ExtractionTab({ extraction, paperId, flowchart }: ExtractionTabP
                   {extraction.hyperparameters.map((hp, i) => (
                     <tr key={i} className="group">
                       <td className="py-2.5 pr-4 font-mono text-xs">{hp.name}</td>
-                      <td className="py-2.5 pr-4 font-mono text-xs text-primary font-medium">{hp.value}</td>
-                      <td className="py-2.5 pr-4 text-xs text-muted-foreground whitespace-nowrap">{hp.source}</td>
+                      <td className="py-2.5 pr-4 font-mono text-xs text-primary font-medium">
+                        <div className="flex flex-col gap-1 items-start">
+                          <span>{hp.status === "missing" ? (hp.suggested_default ?? "—") : hp.value}</span>
+                          <StatusPill status={hp.status} />
+                        </div>
+                      </td>
+                      <td className="py-2.5 pr-4 text-xs text-muted-foreground whitespace-nowrap">
+                        {hp.page || hp.quote ? (
+                          <div className="flex flex-col gap-1 items-start">
+                            <EvidenceChip page={hp.page} quote={hp.quote} verified={hp.quote_verified} />
+                            {hp.source && !hp.source.startsWith("p. ") && <span className="text-[10px]">{hp.source}</span>}
+                          </div>
+                        ) : (hp.source ?? "—")}
+                      </td>
                       <td className="py-2.5 text-xs text-muted-foreground">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="min-w-0">{hp.description ?? "—"}</span>
+                          <span className="min-w-0">
+                            {hp.description ?? "—"}
+                            {hp.note && <span className="block text-[10px] italic mt-0.5">{hp.note}</span>}
+                          </span>
                           {canExplain && (
                             <ExplainButton
                               className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0"

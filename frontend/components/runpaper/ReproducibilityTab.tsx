@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { ReproducibilityItem } from "@/types/paper";
 import { CheckCircle2, XCircle } from "lucide-react";
+import { EvidenceChip } from "@/components/runpaper/Evidence";
 
 function groupByCategory(items: ReproducibilityItem[]): Record<string, ReproducibilityItem[]> {
   return items.reduce((acc, item) => {
@@ -70,9 +71,12 @@ export function ReproducibilityTab({ items }: { items: ReproducibilityItem[] }) 
                     <XCircle className="h-4 w-4 text-destructive shrink-0" />
                   )}
                   <span className="text-sm font-medium">{item.label}</span>
-                  {item.provided && item.value && (
-                    <Badge variant="secondary" className="text-[10px] ml-auto">{item.value}</Badge>
-                  )}
+                  <div className="ml-auto flex items-center gap-1.5">
+                    {item.provided && item.value && (
+                      <Badge variant="secondary" className="text-[10px]">{item.value}</Badge>
+                    )}
+                    <EvidenceChip page={item.page} quote={item.quote} verified={item.quote_verified} />
+                  </div>
                 </div>
                 {!item.provided && item.suggested_default && (
                   <div className="ml-7 flex items-start gap-1.5">
