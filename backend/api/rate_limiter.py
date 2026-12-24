@@ -12,6 +12,13 @@ Per-route limits:
 
 Uses a deque per (ip, bucket) key. Old entries are evicted lazily on each request.
 A background cleanup runs every 10 minutes to prevent unbounded memory growth.
+
+The in-memory count is per Cloud Run instance and resets on a cold start, so
+the expensive buckets (SHARED_BUCKETS) are also checked in Postgres through
+the rate_limit_hit function (migration 016). That check holds across all
+instances. If the database cannot be reached, the request is allowed and the
+in-memory limit still applies (fail open: the limiter must not take the API
+down).
 """
 from __future__ import annotations
 
@@ -51,6 +58,34 @@ def _route_key(path: str, method: str) -> tuple[str, int, int]:
     if method == "POST" and path == "/api/feedback":
         return "feedback", 5, 3600
     return "general", 60, 60
+
+
+SHARED_BUCKETS = frozenset({"analysis", "practice_build", "practice_run", "llm_interaction", "feedback"})
+
+
+def check_shared(identity: str, path: str, method: str) -> Optional[int]:
+    """
+    Cross-instance check for expensive routes. Same return contract as check().
+    Blocking (one database call); run it in a thread from async code.
+    """
+    bucket_name, max_req, window = _route_key(path, method)
+    if bucket_name not in SHARED_BUCKETS:
+        return None
+    from api.services import papers_db
+
+    sb = papers_db._client()
+    if sb is None:
+        return None
+    try:
+        resp = sb.rpc("rate_limit_hit", {
+            "p_identity": identity, "p_bucket": bucket_name,
+            "p_max": max_req, "p_window_seconds": window,
+        }).execute()
+        retry_after = int(resp.data or 0)
+    except Exception as exc:
+        logger.warning("Shared rate limit check failed, allowing request: %s", exc)
+        return None
+    return retry_after if retry_after > 0 else None
 
 
 def client_ip_from_forwarded(forwarded_for: str, fallback: str) -> str:

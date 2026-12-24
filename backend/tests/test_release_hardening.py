@@ -243,3 +243,54 @@ def test_v1_cached_analysis_is_not_reusable_but_still_public_complete() -> None:
     assert papers_db._public_status(v1) == "complete"
     v2 = {**v1, "code_scaffold_json": {**v1["code_scaffold_json"], "test_smoke_py": "assert True"}}
     assert papers_db._analysis_lookup_result(v2)["is_reusable"] is True
+
+
+# ── Shared (cross-instance) rate limit ───────────────────────────────────────
+
+class _FakeRpc:
+    def __init__(self, result=None, exc=None):
+        self.result, self.exc, self.calls = result, exc, []
+
+    def rpc(self, name, params):
+        self.calls.append((name, params))
+        return self
+
+    def execute(self):
+        if self.exc:
+            raise self.exc
+        return type("R", (), {"data": self.result})()
+
+
+def test_shared_limit_checks_expensive_routes_in_postgres(monkeypatch) -> None:
+    from api import rate_limiter
+
+    fake = _FakeRpc(result=0)
+    monkeypatch.setattr(papers_db, "_client", lambda: fake)
+    assert rate_limiter.check_shared("user:u1", "/api/papers/P1/chat", "POST") is None
+    assert fake.calls == [("rate_limit_hit", {
+        "p_identity": "user:u1", "p_bucket": "llm_interaction", "p_max": 20, "p_window_seconds": 60,
+    })]
+
+    fake.result = 42
+    assert rate_limiter.check_shared("user:u1", "/api/papers/P1/rerun", "POST") == 42
+    assert fake.calls[-1][1]["p_bucket"] == "analysis"
+
+
+def test_shared_limit_skips_cheap_routes_and_fails_open(monkeypatch) -> None:
+    from api import rate_limiter
+
+    fake = _FakeRpc(result=0)
+    monkeypatch.setattr(papers_db, "_client", lambda: fake)
+    assert rate_limiter.check_shared("user:u1", "/api/papers", "GET") is None
+    assert fake.calls == []
+
+    monkeypatch.setattr(papers_db, "_client", lambda: _FakeRpc(exc=RuntimeError("db down")))
+    assert rate_limiter.check_shared("user:u1", "/api/papers/P1/chat", "POST") is None
+
+
+def test_middleware_returns_429_when_shared_limit_is_hit(monkeypatch) -> None:
+    import api.main as main_module
+
+    monkeypatch.setattr(main_module, "_rl_check_shared", lambda *a: 17)
+    r = TestClient(app).post("/api/feedback", json={})
+    assert r.status_code == 429 and r.headers["Retry-After"] == "17"

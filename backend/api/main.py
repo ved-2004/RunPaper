@@ -13,6 +13,7 @@ Endpoints:
 """
 
 from __future__ import annotations
+import asyncio
 import logging
 import os
 import time
@@ -152,7 +153,7 @@ app.add_middleware(
 # Per-route sliding-window limits (see api/rate_limiter.py for thresholds):
 #   upload  → 5 / hour  | chat → 20 / min  | general → 60 / min
 
-from api.rate_limiter import check as _rl_check, client_ip_from_forwarded
+from api.rate_limiter import check as _rl_check, check_shared as _rl_check_shared, client_ip_from_forwarded
 from api.routers.auth import _verify_jwt
 
 
@@ -174,6 +175,11 @@ async def rate_limit_middleware(request: Request, call_next):
             pass
 
     retry_after = _rl_check(identifier, request.url.path, request.method)
+    if retry_after is None:
+        # Expensive routes are also limited across all instances (Postgres).
+        retry_after = await asyncio.to_thread(
+            _rl_check_shared, identifier, request.url.path, request.method,
+        )
     if retry_after is not None:
         logger.warning("Rate limit hit: identity=%s path=%s", identifier, request.url.path)
         return JSONResponse(
