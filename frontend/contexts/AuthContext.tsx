@@ -10,6 +10,7 @@ export interface AuthUser {
   google_id: string;
   avatar_url: string | null;
   credits: number;
+  unlimited_credits?: boolean;
 }
 
 interface AuthContextValue {

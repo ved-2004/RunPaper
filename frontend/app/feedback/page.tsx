@@ -86,7 +86,9 @@ export default function FeedbackPage() {
             <h1 className="text-xl font-bold tracking-tight">Get More Credits</h1>
             <p className="text-sm text-muted-foreground mt-0.5">
               You currently have{" "}
-              <span className="font-semibold text-foreground">{user?.credits ?? 0} credit{(user?.credits ?? 0) !== 1 ? "s" : ""}</span>.
+              <span className="font-semibold text-foreground">
+                {user?.unlimited_credits ? "unlimited credits" : `${user?.credits ?? 0} credit${(user?.credits ?? 0) !== 1 ? "s" : ""}`}
+              </span>.
               Tell us about your work and we'll top you up.
             </p>
           </div>

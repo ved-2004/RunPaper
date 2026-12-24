@@ -60,8 +60,14 @@ export function TopNav() {
           className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium transition-colors hover:border-primary/40 hover:bg-accent hover:text-accent-foreground"
         >
           <Coins className="h-3.5 w-3.5 text-primary" />
-          <span>{user.credits ?? 0}</span>
-          <span className="text-muted-foreground hidden sm:inline">credits</span>
+          {user.unlimited_credits ? (
+            <span>Unlimited</span>
+          ) : (
+            <>
+              <span>{user.credits ?? 0}</span>
+              <span className="text-muted-foreground hidden sm:inline">credits</span>
+            </>
+          )}
         </button>
       )}
 

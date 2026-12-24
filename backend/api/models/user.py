@@ -15,6 +15,7 @@ class User(BaseModel):
     avatar_url: Optional[str] = None
     phone_number: Optional[str] = None  # Not returned by Google basic profile; updatable later
     credits: int = 5                     # Remaining analysis credits (default 5 for new users)
+    unlimited_credits: bool = False      # Owner/tester accounts: adding papers never uses credits
     created_at: Optional[datetime] = None
     last_login_at: Optional[datetime] = None
 
@@ -40,6 +41,7 @@ def _row_to_user(row: dict) -> User:
         avatar_url=row.get("avatar_url"),
         phone_number=row.get("phone_number"),
         credits=row.get("credits", 5),
+        unlimited_credits=bool(row.get("unlimited_credits", False)),
         created_at=datetime.fromisoformat(row["created_at"]) if row.get("created_at") else None,
         last_login_at=datetime.fromisoformat(row["last_login_at"]) if row.get("last_login_at") else None,
     )
