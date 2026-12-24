@@ -29,10 +29,12 @@ Credits:
 """
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 import os
 import re
+import time
 import uuid
 import zipfile
 from datetime import datetime, timedelta, timezone
@@ -168,12 +170,9 @@ async def mark_stale_papers_failed(stale_after_minutes: int = 20) -> int:
     cutoff = datetime.now(timezone.utc) - timedelta(minutes=stale_after_minutes)
     marked = 0
     try:
-        from supabase import create_client
-        url = os.environ.get("SUPABASE_URL", "")
-        key = os.environ.get("SUPABASE_SERVICE_KEY", "")
-        if not (url and key):
+        sb = papers_db._client()
+        if sb is None:
             return 0
-        sb = create_client(url, key)
         resp = (
             sb.table("paper_analyses")
             .select("analysis_id, first_processed_at")
@@ -202,6 +201,30 @@ async def cleanup_failed_paper_entries(grace_minutes: int = 10) -> int:
     if cleaned:
         logger.info("Cleaned up %d failed paper entries older than %d min", cleaned, grace_minutes)
     return cleaned
+
+
+# Cloud Run gives a container CPU only while it handles a request, so the
+# APScheduler jobs in main.py rarely run, and failed papers stayed charged
+# for hours. The dashboard and paper endpoints therefore also run the jobs,
+# at most once per interval per instance. Both jobs are idempotent.
+_MAINTENANCE_INTERVAL_S = 120
+_last_maintenance = 0.0
+_maintenance_lock = asyncio.Lock()
+
+
+async def run_maintenance_if_due() -> bool:
+    """Run the stale-paper and failed-paper jobs if the interval has passed."""
+    global _last_maintenance
+    if time.monotonic() - _last_maintenance < _MAINTENANCE_INTERVAL_S or _maintenance_lock.locked():
+        return False
+    async with _maintenance_lock:
+        _last_maintenance = time.monotonic()
+        try:
+            await mark_stale_papers_failed()
+            await cleanup_failed_paper_entries()
+        except Exception as exc:  # never fail the user's request
+            logger.warning("Request-driven maintenance failed: %s", exc)
+    return True
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -360,6 +383,7 @@ async def arxiv_import(
 async def list_papers(
     current_user: User = Depends(get_current_user),
 ) -> list[PaperSummary]:
+    await run_maintenance_if_due()
     rows = await papers_db.list_user_papers(user_id=current_user.id)
     return [
         PaperSummary(
@@ -378,6 +402,7 @@ async def get_paper(
     paper_id: str,
     current_user: User = Depends(get_current_user),
 ) -> PaperRecord:
+    await run_maintenance_if_due()
     row = await papers_db.get_paper(paper_id, current_user.id)
     if not row:
         raise HTTPException(status_code=404, detail=f"Paper {paper_id} not found")

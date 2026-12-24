@@ -294,3 +294,43 @@ def test_middleware_returns_429_when_shared_limit_is_hit(monkeypatch) -> None:
     monkeypatch.setattr(main_module, "_rl_check_shared", lambda *a: 17)
     r = TestClient(app).post("/api/feedback", json={})
     assert r.status_code == 429 and r.headers["Retry-After"] == "17"
+
+
+# ── Request-driven maintenance (refunds failed papers on Cloud Run) ──────────
+
+def test_paper_endpoints_run_maintenance_at_most_once_per_interval(monkeypatch) -> None:
+    from api.routers import papers as papers_router
+
+    calls: list[str] = []
+
+    async def fake_stale(*a, **k):
+        calls.append("stale")
+        return 0
+
+    async def fake_cleanup(*a, **k):
+        calls.append("cleanup")
+        return 0
+
+    monkeypatch.setattr(papers_router, "mark_stale_papers_failed", fake_stale)
+    monkeypatch.setattr(papers_router, "cleanup_failed_paper_entries", fake_cleanup)
+    monkeypatch.setattr(papers_router, "_last_maintenance", 0.0)
+    monkeypatch.setattr(papers_router.time, "monotonic", lambda: 1000.0)
+    assert asyncio.run(papers_router.run_maintenance_if_due()) is True
+    assert asyncio.run(papers_router.run_maintenance_if_due()) is False
+    assert calls == ["stale", "cleanup"]
+
+    monkeypatch.setattr(papers_router.time, "monotonic", lambda: 1000.0 + papers_router._MAINTENANCE_INTERVAL_S + 1)
+    assert asyncio.run(papers_router.run_maintenance_if_due()) is True
+    assert calls == ["stale", "cleanup", "stale", "cleanup"]
+
+
+def test_maintenance_errors_do_not_fail_the_request(monkeypatch) -> None:
+    from api.routers import papers as papers_router
+
+    async def boom(*a, **k):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(papers_router, "mark_stale_papers_failed", boom)
+    monkeypatch.setattr(papers_router, "_last_maintenance", 0.0)
+    monkeypatch.setattr(papers_router.time, "monotonic", lambda: 5000.0)
+    assert asyncio.run(papers_router.run_maintenance_if_due()) is True
