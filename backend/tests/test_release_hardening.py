@@ -334,3 +334,20 @@ def test_maintenance_errors_do_not_fail_the_request(monkeypatch) -> None:
     monkeypatch.setattr(papers_router, "_last_maintenance", 0.0)
     monkeypatch.setattr(papers_router.time, "monotonic", lambda: 5000.0)
     assert asyncio.run(papers_router.run_maintenance_if_due()) is True
+
+
+# ── /auth/me shows the current balance, not the sign-in snapshot ─────────────
+
+def test_auth_me_returns_fresh_credits_from_database(monkeypatch) -> None:
+    from api.models import user as user_module
+    from api.routers.auth import _create_jwt
+    from api.services import users_db
+
+    row = {"id": "11111111-1111-1111-1111-111111111111", "google_id": "g-fresh", "email": "f@example.test",
+           "name": "F", "credits": 5}
+    user_module._cache(user_module._row_to_user(row))           # cached at sign-in with 5
+    monkeypatch.setattr(users_db, "get_user_by_id", lambda uid: {**row, "credits": 4})  # charged since
+    token = _create_jwt(row["id"])
+    r = TestClient(app).get("/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200 and r.json()["credits"] == 4
+    assert user_module._by_id[row["id"]].credits == 4             # cache updated too

@@ -15,6 +15,7 @@ Dependency:
 
 from __future__ import annotations
 
+import asyncio
 import os
 import secrets
 import urllib.parse
@@ -211,8 +212,14 @@ async def google_callback(
 
 @router.get("/me")
 async def get_me(current_user: User = Depends(get_current_user)):
-    """Return the currently authenticated user."""
-    return current_user
+    """Return the currently authenticated user with a fresh credit balance.
+
+    get_current_user serves a per-instance cache filled at sign-in, so its
+    credits go stale after every charge or refund.
+    """
+    from api.models.user import refresh_user
+
+    return await asyncio.to_thread(refresh_user, current_user.id) or current_user
 
 
 @router.post("/logout")

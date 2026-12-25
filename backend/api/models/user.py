@@ -82,6 +82,18 @@ def get_or_create_user(
     return _cache(user)
 
 
+def refresh_user(user_id: str) -> Optional[User]:
+    """
+    Re-read the user from the database and update the cache. Credits change
+    in the database (charges, refunds), so anything that shows the balance
+    must use this instead of the cached copy.
+    """
+    from api.services import users_db
+
+    row = users_db.get_user_by_id(user_id)
+    return _cache(_row_to_user(row)) if row else None
+
+
 def get_user_by_id(user_id: str) -> Optional[User]:
     """
     Check memory cache first (O(1)).
