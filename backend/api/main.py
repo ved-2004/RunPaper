@@ -120,6 +120,10 @@ app.include_router(review_router.router)
 from api.routers import feedback as feedback_router
 app.include_router(feedback_router.router)
 
+# Internal — scheduled maintenance called by Cloud Scheduler (OIDC-verified)
+from api.routers import internal as internal_router
+app.include_router(internal_router.router)
+
 _CORS_ORIGINS = [
     # Local dev
     "http://localhost:3000",
